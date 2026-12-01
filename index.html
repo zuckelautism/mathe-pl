@@ -4,207 +4,472 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Spieglein, Spieglein an der Wand</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
-  :root { --bg:#0e0e0e; --panel:#1a1a1a; --ink:#f2f0ea; --mute:#8c8c86; --dim:#4a4a46; --lime:#d7ff3a; --blue:#3d5bff; }
-  * { box-sizing: border-box; }
-  html, body { margin:0; height:100%; background:var(--bg); color:var(--ink); font-family: Arial, Helvetica, sans-serif; overflow:hidden; }
-  .deck { position:relative; width:100vw; height:100vh; }
-  .slide { position:absolute; inset:0; display:none; padding:6vh 7vw; flex-direction:column; }
-  .slide.active { display:flex; }
-  .label { font-size:12px; letter-spacing:.3em; color:var(--lime); font-weight:bold; text-transform:uppercase; }
-  h1, h2 { font-family: Cambria, Georgia, serif; font-weight:normal; margin:1.5vh 0 3vh; }
-  h2 { font-size: clamp(28px, 4.2vw, 52px); }
-  h1 { font-size: clamp(40px, 7vw, 92px); line-height:1.02; margin-top:auto; }
-  p { font-size: clamp(14px, 1.6vw, 20px); color:var(--mute); line-height:1.5; max-width: 60ch; }
-  .math { font-family: Cambria, Georgia, serif; font-size: clamp(16px, 2vw, 26px); color:var(--ink); }
-  .row { display:grid; grid-template-columns: 1fr 1fr; gap:4vw; align-items:center; flex:1; }
-  .card { background:var(--panel); padding:3vh 3vw; border-radius:6px; }
-  .folio { position:absolute; right:4vw; bottom:4vh; font-size:12px; color:var(--mute); }
-  svg { width:100%; height:auto; max-height:60vh; }
-  .ctrl { display:flex; gap:12px; align-items:center; margin-top:2vh; font-size:14px; color:var(--mute); }
-  .ctrl input { flex:1; accent-color: var(--lime); }
-  .ctrl b { color:var(--lime); min-width:3.5em; text-align:right; }
-  .nav { position:fixed; bottom:3vh; left:7vw; font-size:12px; color:var(--dim); }
-  .hint { position:fixed; bottom:3vh; right:4vw; font-size:12px; color:var(--dim); }
+  :root {
+    --bg:#0b0b0a; --panel:#151513; --line:#2a2a27; --ink:#f2f0ea; --mute:#8f8d86; --dim:#4b4a45;
+    --lime:#d7ff3a; --blue:#5b74ff; --white:#ffffff;
+    --serif:'Instrument Serif', Georgia, 'Times New Roman', serif;
+    --sans:'Inter', Arial, Helvetica, sans-serif;
+    --mono:'JetBrains Mono', 'Courier New', monospace;
+  }
+  * { box-sizing:border-box; }
+  html, body { margin:0; height:100%; background:var(--bg); color:var(--ink); font-family:var(--sans); overflow:hidden; -webkit-font-smoothing:antialiased; }
+  body::before { content:''; position:fixed; inset:0; pointer-events:none;
+    background-image:linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px);
+    background-size:64px 64px; opacity:.18; mask-image:radial-gradient(ellipse at center, #000 30%, transparent 80%); }
+
+  .slide { position:absolute; inset:0; padding:7vh 7vw 12vh; display:flex; flex-direction:column;
+    opacity:0; transform:translateX(40px); pointer-events:none; transition:opacity .6s ease, transform .6s cubic-bezier(.2,.7,.2,1); }
+  .slide.active { opacity:1; transform:none; pointer-events:auto; }
+  .slide.before { transform:translateX(-40px); }
+  .slide.active .rise { animation:rise .8s cubic-bezier(.2,.7,.2,1) both; }
+  .slide.active .rise:nth-child(2){animation-delay:.08s} .slide.active .rise:nth-child(3){animation-delay:.16s}
+  .slide.active .rise:nth-child(4){animation-delay:.24s} .slide.active .rise:nth-child(5){animation-delay:.32s}
+  @keyframes rise { from { opacity:0; transform:translateY(18px); } to { opacity:1; transform:none; } }
+
+  .kicker { font-family:var(--mono); font-size:12px; letter-spacing:.25em; text-transform:uppercase; color:var(--lime); display:flex; align-items:center; gap:14px; }
+  .kicker::after { content:''; height:1px; width:60px; background:var(--lime); opacity:.5; }
+  h1, h2 { font-family:var(--serif); font-weight:400; margin:0; letter-spacing:-.01em; }
+  h2 { font-size:clamp(34px, 4.6vw, 68px); line-height:1; margin:2vh 0 3.5vh; }
+  h2 em, h1 em { color:var(--lime); }
+  p { font-size:clamp(15px, 1.35vw, 19px); color:var(--mute); line-height:1.55; margin:0 0 1.6vh; max-width:52ch; }
+  p strong { color:var(--ink); font-weight:500; }
+
+  .grid2 { display:grid; grid-template-columns:1.1fr .9fr; gap:5vw; align-items:center; flex:1; min-height:0; }
+  .stage { position:relative; height:100%; min-height:0; display:flex; flex-direction:column; justify-content:center; }
+  svg.plot { width:100%; height:100%; max-height:58vh; overflow:visible; }
+  .side { display:flex; flex-direction:column; gap:2.2vh; }
+
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:2.4vh 1.8vw; }
+  .card .cap { font-family:var(--mono); font-size:11px; letter-spacing:.2em; text-transform:uppercase; color:var(--mute); margin-bottom:1.2vh; }
+
+  .mat-row { display:flex; align-items:center; gap:14px; font-family:var(--serif); font-size:clamp(22px, 2.1vw, 32px); flex-wrap:wrap; }
+  .mat { display:inline-grid; grid-template-columns:auto auto; column-gap:1.1em; row-gap:.15em; padding:.25em .55em;
+    border-left:2px solid var(--ink); border-right:2px solid var(--ink); border-radius:10px; font-family:var(--mono); font-size:.72em; text-align:right; }
+  .mat .c1 { color:var(--lime); } .mat .c2 { color:var(--blue); }
+  .det { font-family:var(--mono); font-size:14px; color:var(--mute); }
+  .det b { color:var(--ink); font-weight:500; }
+
+  .ctrl { display:grid; grid-template-columns:90px 1fr 64px; align-items:center; gap:14px; font-family:var(--mono); font-size:13px; color:var(--mute); margin-top:1.4vh; }
+  .ctrl output { color:var(--ink); text-align:right; }
+  input[type=range] { -webkit-appearance:none; appearance:none; width:100%; height:2px; background:var(--dim); border-radius:2px; outline:none; }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance:none; width:18px; height:18px; border-radius:50%; background:var(--lime); border:4px solid var(--bg); box-shadow:0 0 0 1px var(--lime); cursor:grab; }
+  input[type=range]::-moz-range-thumb { width:12px; height:12px; border-radius:50%; background:var(--lime); border:4px solid var(--bg); box-shadow:0 0 0 1px var(--lime); cursor:grab; }
+  input[type=range]:focus-visible::-webkit-slider-thumb { box-shadow:0 0 0 4px rgba(215,255,58,.35); }
+
+  .seg { display:inline-flex; border:1px solid var(--line); border-radius:999px; padding:3px; gap:3px; background:var(--panel); flex-wrap:wrap; }
+  .seg button { font-family:var(--mono); font-size:12px; color:var(--mute); background:transparent; border:0; padding:8px 14px; border-radius:999px; cursor:pointer; }
+  .seg button.on { background:var(--ink); color:var(--bg); }
+  .seg button:focus-visible { outline:2px solid var(--lime); outline-offset:2px; }
+
+  .legend { display:flex; gap:18px; flex-wrap:wrap; font-family:var(--mono); font-size:12px; color:var(--mute); margin-top:1vh; }
+  .legend i { display:inline-block; width:18px; height:0; border-top:2px solid; vertical-align:middle; margin-right:6px; }
+
+  /* Cover */
+  .cover { justify-content:center; }
+  .cover h1 { font-size:clamp(56px, 9.5vw, 148px); line-height:.9; position:relative; z-index:2; }
+  .mirror { font-family:var(--serif); font-size:clamp(56px, 9.5vw, 148px); line-height:.9; transform:scaleY(-1); color:var(--ink); opacity:.22;
+    -webkit-mask-image:linear-gradient(to top, #000 0%, transparent 55%); mask-image:linear-gradient(to top, #000 0%, transparent 55%); margin-top:.04em; user-select:none; }
+  .waterline { height:1px; background:linear-gradient(90deg, var(--lime), transparent 70%); width:62%; margin-top:.6vh; }
+  .cover-meta { display:flex; gap:4vw; margin-top:4vh; font-family:var(--mono); font-size:13px; color:var(--mute); flex-wrap:wrap; }
+  .cover-meta span b { display:block; color:var(--ink); font-weight:400; margin-top:4px; font-family:var(--sans); font-size:15px; }
+  .wheel { position:absolute; right:5vw; top:62%; width:min(30vw, 50vh); aspect-ratio:1; transform:translateY(-50%); z-index:1; }
+  .wheel .spin { transform-origin:center; animation:spin 24s linear infinite; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+
+  /* Thema */
+  .quotes { display:grid; grid-template-columns:1fr 1fr; gap:3vw; margin-top:1vh; }
+  .quote { font-family:var(--serif); font-size:clamp(26px, 2.8vw, 42px); line-height:1.1; }
+  .quote small { display:block; font-family:var(--mono); font-size:12px; letter-spacing:.15em; text-transform:uppercase; margin-top:2vh; }
+  .q1 small { color:var(--blue); } .q2 small { color:var(--lime); }
+  .question { margin-top:auto; padding-top:4vh; border-top:1px solid var(--line); display:flex; gap:2vw; align-items:baseline; }
+  .question .kicker::after { display:none; }
+  .question p { font-family:var(--serif); font-size:clamp(22px, 2.2vw, 34px); color:var(--ink); max-width:none; line-height:1.2; margin:0; }
+
+  /* Analogie */
+  .compare { display:grid; grid-template-columns:1fr auto 1fr; gap:0; border-top:1px solid var(--line); }
+  .compare > div { padding:2.1vh 1vw; border-bottom:1px solid var(--line); font-family:var(--mono); font-size:clamp(14px, 1.3vw, 19px); }
+  .compare .h { font-family:var(--mono); font-size:11px; letter-spacing:.2em; text-transform:uppercase; color:var(--mute); }
+  .compare .mid { color:var(--dim); text-align:center; }
+  .compare .l { color:var(--ink); } .compare .r { color:var(--lime); }
+  .compare .lab { grid-column:1 / -1; font-family:var(--sans); font-size:12px; color:var(--mute); padding:1.4vh 1vw 0; border-bottom:0; }
+
+  /* Schluss */
+  .big3 { position:absolute; right:5vw; bottom:6vh; font-family:var(--serif); font-size:clamp(160px, 30vw, 420px); line-height:.8; color:transparent; -webkit-text-stroke:1px var(--dim); user-select:none; }
+  .facts { display:grid; grid-template-columns:repeat(3, 1fr); gap:2vw; margin-top:2vh; max-width:900px; position:relative; z-index:2; }
+  .fact .n { font-family:var(--serif); font-size:clamp(40px, 4.5vw, 70px); color:var(--lime); line-height:1; }
+  .fact p { font-size:14px; margin-top:1vh; }
+
+  /* Quellen */
+  .src { border-top:1px solid var(--line); }
+  .src div { display:grid; grid-template-columns:60px 1fr; padding:2.2vh 0; border-bottom:1px solid var(--line); font-size:clamp(15px, 1.4vw, 20px); }
+  .src span { font-family:var(--mono); color:var(--lime); font-size:13px; padding-top:3px; }
+  .src small { display:block; color:var(--mute); font-size:13px; margin-top:4px; font-family:var(--mono); }
+
+  /* UI */
+  .progress { position:fixed; left:0; top:0; height:2px; background:var(--lime); transition:width .5s cubic-bezier(.2,.7,.2,1); z-index:10; }
+  .hud { position:fixed; left:7vw; right:3vw; bottom:3.5vh; display:flex; align-items:center; justify-content:space-between; z-index:10; font-family:var(--mono); font-size:12px; color:var(--mute); }
+  .hud .title { opacity:.7; }
+  .hud .nav { display:flex; align-items:center; gap:10px; }
+  .hud button { width:38px; height:38px; border-radius:50%; border:1px solid var(--line); background:var(--panel); color:var(--ink); cursor:pointer; font-size:16px; display:grid; place-items:center; }
+  .hud button:hover { border-color:var(--mute); }
+  .hud button:focus-visible { outline:2px solid var(--lime); outline-offset:2px; }
+  .hud .count { min-width:64px; text-align:center; }
+  .hud .count b { color:var(--ink); font-weight:400; }
+
+  @media (max-width: 860px) {
+    html, body { overflow:auto; }
+    .slide { position:relative; opacity:1; transform:none; pointer-events:auto; display:none; min-height:100vh; padding-bottom:16vh; }
+    .slide.active { display:flex; }
+    .grid2, .quotes, .facts { grid-template-columns:1fr; }
+    .wheel { opacity:.25; }
+    svg.plot { max-height:46vh; }
+    .hud .title { display:none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .slide, .slide.active .rise, .wheel .spin, .progress { animation:none !important; transition:none !important; }
+  }
 </style>
 </head>
 <body>
-<div class="deck" id="deck">
+<div class="progress" id="progress"></div>
 
-  <!-- 1 Titel -->
-  <section class="slide active">
-    <div class="label">Präsentationsleistung · Mathematik</div>
-    <h1>Spieglein, Spieglein<br>an der Wand.</h1>
-    <p>Drehung und Achsenspiegelung in R² als Matrizen</p>
-    <p style="margin-top:4vh; color:var(--ink)">Lukas Heinrichsen · 2. Dezember 2026</p>
-  </section>
+<!-- 1 Cover -->
+<section class="slide cover" data-title="Titel">
+  <svg class="wheel" viewBox="-200 -200 400 400" aria-hidden="true">
+    <circle r="190" fill="none" stroke="#2a2a27"/>
+    <g class="spin">
+      <circle r="150" fill="none" stroke="#d7ff3a" stroke-width="1.2"/>
+      <circle r="150" fill="none" stroke="#d7ff3a" stroke-width="6" stroke-dasharray="2 44" opacity=".6"/>
+      <g stroke="#4b4a45" stroke-width="1">
+        <line x1="-150" x2="150"/><line y1="-150" y2="150"/>
+        <line x1="-106" y1="-106" x2="106" y2="106"/><line x1="-106" y1="106" x2="106" y2="-106"/>
+      </g>
+      <polygon points="30,-14 52,-14 52,-104 90,-104 90,-122 52,-122 52,-140 30,-140" fill="#5b74ff" opacity=".9"/>
+    </g>
+    <circle r="7" fill="#d7ff3a"/>
+    <circle r="16" fill="none" stroke="#d7ff3a" stroke-width="1"/>
+  </svg>
+  <div class="kicker rise">Präsentationsleistung · Mathematik</div>
+  <h1 class="rise" style="margin-top:4vh">Spieglein, Spieglein<br>an der <em>Wand.</em></h1>
+  <div class="waterline"></div>
+  <div class="mirror" aria-hidden="true">Spieglein, Spieglein<br>an der Wand.</div>
+  <div class="cover-meta rise">
+    <span>Thema<b>Drehung und Spiegelung in R² als Matrizen</b></span>
+    <span>Prüfling<b>Lukas Heinrichsen</b></span>
+    <span>Datum<b>2. Dezember 2026</b></span>
+  </div>
+</section>
 
-  <!-- 2 Grundidee -->
-  <section class="slide">
-    <div class="label">01 — Grundidee</div>
-    <h2>Die Matrix ist die Abbildung.</h2>
-    <div class="row">
-      <div>
-        <p>Eine lineare Abbildung ist durch die Bilder von e₁ und e₂ eindeutig festgelegt. Diese Bilder werden zu den Spalten einer Matrix A.</p>
-        <p class="math" style="color:var(--lime); margin-top:4vh">f(x) = A · x</p>
+<!-- 2 Thema -->
+<section class="slide" data-title="Thema">
+  <div class="kicker rise">00 — Thema</div>
+  <h2 class="rise">Zwei Bilder, <em>eine Frage.</em></h2>
+  <div class="quotes rise">
+    <div class="quote q1">„Spieglein, Spieglein<br>an der Wand“<small>→ Achsenspiegelung</small></div>
+    <div class="quote q2">„Nur weil die Mitte unbewegt bleibt,<br>kann das Rad sich drehen“<small>→ Drehung um den Ursprung</small></div>
+  </div>
+  <div class="question rise">
+    <div class="kicker">Leitfrage</div>
+    <p>Wie werden Drehung und Spiegelung zu Matrizen, und was passiert, wenn man sie hintereinander ausführt?</p>
+  </div>
+</section>
+
+<!-- 3 Grundidee -->
+<section class="slide" data-title="Grundidee">
+  <div class="kicker rise">01 — Grundidee</div>
+  <h2 class="rise">Die Spalten verraten <em>alles.</em></h2>
+  <div class="grid2">
+    <div class="stage rise"><svg class="plot" id="svgBasis" viewBox="-220 -220 440 440"></svg></div>
+    <div class="side rise">
+      <p>Eine lineare Abbildung ist durch die Bilder von <strong>e₁</strong> und <strong>e₂</strong> eindeutig festgelegt. Diese Bilder sind die <strong>Spalten</strong> der Matrix.</p>
+      <div class="card">
+        <div class="cap">Matrix als Funktionsvorschrift</div>
+        <div class="mat-row">f(x) = <span id="matBasis"></span> · x</div>
       </div>
-      <div class="card"><p class="math" style="text-align:center; color:var(--ink)">A = [ f(e₁) &nbsp; f(e₂) ]</p></div>
+      <div class="seg" id="segBasis" role="group" aria-label="Abbildung wählen">
+        <button data-k="id" class="on">Identität</button>
+        <button data-k="rot">Drehung 90°</button>
+        <button data-k="ref">Spiegelung x-Achse</button>
+      </div>
+      <div class="legend"><span><i style="border-color:var(--lime)"></i>1. Spalte = f(e₁)</span><span><i style="border-color:var(--blue)"></i>2. Spalte = f(e₂)</span></div>
     </div>
-  </section>
+  </div>
+</section>
 
-  <!-- 3 Drehung (interaktiv) -->
-  <section class="slide">
-    <div class="label">02 — Drehung</div>
-    <h2>Der Ursprung bleibt stehen.</h2>
-    <div class="row">
-      <div>
-        <svg viewBox="-200 -200 400 400" id="rotSvg">
-          <circle r="160" fill="none" stroke="#4a4a46" stroke-dasharray="6 6"/>
-          <line x1="-190" x2="190" stroke="#4a4a46"/><line y1="-190" y2="190" stroke="#4a4a46"/>
-          <line id="rotLine" x1="0" y1="0" x2="160" y2="0" stroke="#d7ff3a" stroke-width="4"/>
-          <circle id="rotDot" cx="160" cy="0" r="6" fill="#d7ff3a"/>
-        </svg>
-        <div class="ctrl">Winkel α <input type="range" id="a" min="0" max="360" value="60"><b id="av">60°</b></div>
+<!-- 4 Drehung -->
+<section class="slide" data-title="Drehung">
+  <div class="kicker rise">02 — Drehung</div>
+  <h2 class="rise">Die Mitte bleibt, <em>das Rad dreht.</em></h2>
+  <div class="grid2">
+    <div class="stage rise"><svg class="plot" id="svgRot" viewBox="-220 -220 440 440"></svg></div>
+    <div class="side rise">
+      <p>e₁ landet auf <strong>(cos α, sin α)</strong>, e₂ auf <strong>(−sin α, cos α)</strong>. Der Ursprung ist der einzige Fixpunkt.</p>
+      <div class="card">
+        <div class="cap">Drehmatrix</div>
+        <div class="mat-row">D(α) = <span class="mat"><span class="c1">cos α</span><span class="c2">−sin α</span><span class="c1">sin α</span><span class="c2">cos α</span></span></div>
+        <div class="mat-row" style="margin-top:1.6vh">= <span id="matRot"></span></div>
+        <div class="det" style="margin-top:1.4vh">det D(α) = cos²α + sin²α = <b>1</b> → Längen und Winkel bleiben</div>
       </div>
-      <div>
-        <p class="math">D(α) = [ cos α &nbsp;−sin α ; sin α &nbsp;cos α ]</p>
-        <p class="math" style="color:var(--lime); margin-top:3vh">det D(α) = 1 → Längen und Winkel bleiben</p>
-      </div>
+      <div class="ctrl"><label for="rA">Winkel α</label><input type="range" id="rA" min="0" max="360" value="50"><output id="rAo">50°</output></div>
     </div>
-  </section>
+  </div>
+</section>
 
-  <!-- 4 Spiegelung (interaktiv) -->
-  <section class="slide">
-    <div class="label">03 — Spiegelung</div>
-    <h2>Zweimal spiegeln ist nichts.</h2>
-    <div class="row">
-      <div>
-        <svg viewBox="-200 -200 400 400" id="refSvg">
-          <line x1="-190" x2="190" stroke="#4a4a46"/><line y1="-190" y2="190" stroke="#4a4a46"/>
-          <line id="mirror" x1="-180" x2="180" y1="0" y2="0" stroke="#3d5bff" stroke-width="3" stroke-dasharray="10 8"/>
-        </svg>
-        <div class="ctrl">Achse θ <input type="range" id="t" min="0" max="180" value="25"><b id="tv">25°</b></div>
+<!-- 5 Spiegelung -->
+<section class="slide" data-title="Spiegelung">
+  <div class="kicker rise">03 — Spiegelung</div>
+  <h2 class="rise">Das Spiegelbild ist <em>seitenverkehrt.</em></h2>
+  <div class="grid2">
+    <div class="stage rise"><svg class="plot" id="svgRef" viewBox="-220 -220 440 440"></svg></div>
+    <div class="side rise">
+      <p>Idee: Achse auf die x-Achse drehen, dort spiegeln, zurückdrehen. <strong>S(θ) = D(θ) · S(0) · D(−θ)</strong></p>
+      <div class="card">
+        <div class="cap">Spiegelmatrix, Achse unter Winkel θ</div>
+        <div class="mat-row">S(θ) = <span class="mat"><span class="c1">cos 2θ</span><span class="c2">sin 2θ</span><span class="c1">sin 2θ</span><span class="c2">−cos 2θ</span></span></div>
+        <div class="mat-row" style="margin-top:1.6vh">= <span id="matRef"></span></div>
+        <div class="det" style="margin-top:1.4vh">det S(θ) = <b>−1</b> → Orientierung kippt · S(θ)·S(θ) = <b>E</b></div>
       </div>
-      <div>
-        <p class="math">S(θ) = [ cos 2θ &nbsp;sin 2θ ; sin 2θ &nbsp;−cos 2θ ]</p>
-        <p class="math" style="color:var(--lime); margin-top:3vh">det S(θ) = −1 · S(θ)·S(θ) = E</p>
-      </div>
+      <div class="ctrl"><label for="rT">Achse θ</label><input type="range" id="rT" min="0" max="180" value="30"><output id="rTo">30°</output></div>
     </div>
-  </section>
+  </div>
+</section>
 
-  <!-- 5 Beispiel: Dreieck (interaktiv) -->
-  <section class="slide">
-    <div class="label">04 — Beispiel</div>
-    <h2>Ein Dreieck, zweimal bewegt.</h2>
-    <div class="row">
-      <div>
-        <svg viewBox="-200 -200 400 400" id="triSvg"></svg>
-        <div class="ctrl">Drehung α <input type="range" id="ea" min="0" max="180" value="60"><b id="eav">60°</b></div>
-        <div class="ctrl">Achse θ <input type="range" id="et" min="0" max="180" value="30"><b id="etv">30°</b></div>
-      </div>
-      <div>
-        <p>Erst gedreht um α, dann gespiegelt an θ. Die Matrizen bleiben gleich, nur die Punkte wandern.</p>
-        <p class="math" id="eqs" style="color:var(--lime); margin-top:3vh"></p>
-      </div>
+<!-- 6 Verkettung -->
+<section class="slide" data-title="Verkettung">
+  <div class="kicker rise">04 — Verkettung</div>
+  <h2 class="rise">Hintereinander heißt <em>multiplizieren.</em></h2>
+  <div class="grid2">
+    <div class="stage rise"><svg class="plot" id="svgComp" viewBox="-220 -220 440 440"></svg>
+      <div class="legend"><span><i style="border-color:var(--dim);border-top-style:dashed"></i>Original</span><span><i style="border-color:var(--lime)"></i>Zwischenschritt</span><span><i style="border-color:var(--blue)"></i>Ergebnis</span><span><i style="border-color:var(--white);border-top-style:dotted"></i>Ersatzachse</span></div>
     </div>
-  </section>
-
-  <!-- 6 Verkettung -->
-  <section class="slide">
-    <div class="label">05 — Verkettung</div>
-    <h2>Hintereinander ist Multiplikation.</h2>
-    <div class="card" style="margin-top:2vh">
-      <p class="math">1 &nbsp;&nbsp; (g∘f)(x) = B · A · x &nbsp;&nbsp;— Matrixprodukt, von rechts gelesen</p>
-      <p class="math" style="margin-top:2vh">2 &nbsp;&nbsp; D(α) · D(β) = D(α + β) &nbsp;&nbsp;— Drehungen addieren sich</p>
-      <p class="math" style="margin-top:2vh">3 &nbsp;&nbsp; S(θ) · D(α) = S(θ − α/2) &nbsp;&nbsp;— Drehung plus Spiegelung ist wieder eine Spiegelung</p>
+    <div class="side rise">
+      <div class="seg" id="segOrder" role="group" aria-label="Reihenfolge">
+        <button data-o="SD" class="on">erst drehen, dann spiegeln</button>
+        <button data-o="DS">erst spiegeln, dann drehen</button>
+      </div>
+      <div class="card">
+        <div class="cap" id="compCap">S(θ) · D(α) — von rechts nach links lesen</div>
+        <div class="mat-row"><span id="compName">S·D</span> = <span id="matComp"></span></div>
+        <div class="det" style="margin-top:1.4vh" id="compText"></div>
+      </div>
+      <div class="ctrl"><label for="cA">Drehung α</label><input type="range" id="cA" min="0" max="180" value="40"><output id="cAo">40°</output></div>
+      <div class="ctrl" style="margin-top:0"><label for="cT">Achse θ</label><input type="range" id="cT" min="0" max="180" value="30"><output id="cTo">30°</output></div>
     </div>
-    <p style="margin-top:3vh; color:var(--lime)">Achtung: nicht kommutativ. Die Reihenfolge zählt.</p>
-  </section>
+  </div>
+</section>
 
-  <!-- 7 Schluss -->
-  <section class="slide">
-    <div class="label">06 — Schluss</div>
-    <h1 style="margin-top:4vh">Zwei Matrizen,<br>ein Prinzip.</h1>
-    <p>Drehungen (det 1) und Spiegelungen (det −1) sind 2×2-Matrizen. Ihre Verkettung ist das Matrixprodukt.</p>
-    <p class="label" style="margin-top:5vh">Ausblick</p>
-    <p>Im R³ wird Drehung plus Spiegelung zur Drehspiegelung, keine reine Spiegelung mehr.</p>
-  </section>
+<!-- 7 Analogie -->
+<section class="slide" data-title="Analogie">
+  <div class="kicker rise">05 — Analogie zur Analysis</div>
+  <h2 class="rise">Gleiche Idee, <em>andere Schreibweise.</em></h2>
+  <div class="compare rise">
+    <div class="h">Analysis</div><div class="h mid"></div><div class="h">Matrizen</div>
+    <div class="lab">Funktion</div>
+    <div class="l">f(x) = 2x + 1</div><div class="mid">↔</div><div class="r">f(x) = A · x</div>
+    <div class="lab">Verkettung</div>
+    <div class="l">(g ∘ f)(x) = g(f(x))</div><div class="mid">↔</div><div class="r">B · A · x</div>
+    <div class="lab">Identität</div>
+    <div class="l">id(x) = x</div><div class="mid">↔</div><div class="r">E · x = x</div>
+    <div class="lab">Umkehrung</div>
+    <div class="l">f⁻¹(f(x)) = x</div><div class="mid">↔</div><div class="r">D(α)⁻¹ = D(−α), S⁻¹ = S</div>
+    <div class="lab">Reihenfolge zählt</div>
+    <div class="l">sin(x²) ≠ (sin x)²</div><div class="mid">↔</div><div class="r">S · D ≠ D · S</div>
+  </div>
+</section>
 
-  <!-- 8 Quellen -->
-  <section class="slide">
-    <div class="label">Quellen</div>
-    <h2>Woher das Wissen kommt.</h2>
-    <p class="math">3Blue1Brown: „Matrix multiplication as composition“, Essence of Linear Algebra, Kap. 4</p>
-    <p class="math">Studyflix: „Drehmatrix“</p>
-    <p>Abruf jeweils am 21.11.2026</p>
-  </section>
+<!-- 8 Schluss -->
+<section class="slide" data-title="Fazit">
+  <div class="big3" aria-hidden="true">R³</div>
+  <div class="kicker rise">06 — Fazit</div>
+  <h2 class="rise">Zwei Matrizen,<br><em>ein Prinzip.</em></h2>
+  <div class="facts rise">
+    <div class="fact"><div class="n">+1</div><p>Drehung: det = 1, Orientierung bleibt.</p></div>
+    <div class="fact"><div class="n">−1</div><p>Spiegelung: det = −1, Orientierung kippt.</p></div>
+    <div class="fact"><div class="n">B·A</div><p>Verkettung ist das Matrixprodukt, von rechts gelesen.</p></div>
+  </div>
+  <div class="card rise" style="margin-top:5vh; max-width:620px; position:relative; z-index:2">
+    <div class="cap">Ausblick</div>
+    <p style="margin:0">Im R³ ergibt Drehung plus Spiegelung im Allgemeinen eine <strong>Drehspiegelung</strong>, keine reine Spiegelung mehr.</p>
+  </div>
+</section>
 
-  <div class="nav" id="nav"></div>
-  <div class="hint">← → zum Blättern</div>
+<!-- 9 Quellen -->
+<section class="slide" data-title="Quellen">
+  <div class="kicker rise">Quellen</div>
+  <h2 class="rise">Woher das <em>Wissen</em> kommt.</h2>
+  <div class="src rise">
+    <div><span>[1]</span><div>3Blue1Brown: „Matrix multiplication as composition“, Essence of Linear Algebra, Kapitel 4<small>3blue1brown.com/lessons/matrix-multiplication · abgerufen am 21.11.2026</small></div></div>
+    <div><span>[2]</span><div>Studyflix: „Drehmatrix“<small>studyflix.de/mathematik/drehmatrix-3814 · abgerufen am 21.11.2026</small></div></div>
+  </div>
+  <p class="rise" style="margin-top:5vh">Danke für die Aufmerksamkeit.</p>
+</section>
+
+<div class="hud">
+  <div class="title" id="hudTitle">Spieglein, Spieglein an der Wand</div>
+  <div class="nav">
+    <button id="prev" aria-label="Vorherige Folie">←</button>
+    <div class="count" id="count"></div>
+    <button id="next" aria-label="Nächste Folie">→</button>
+    <button id="fs" aria-label="Vollbild">⤢</button>
+  </div>
 </div>
 
 <script>
+/* ---------- Navigation ---------- */
 const slides = [...document.querySelectorAll('.slide')];
-let i = 0;
-function show(n) {
-  i = Math.max(0, Math.min(slides.length - 1, n));
-  slides.forEach((s, k) => s.classList.toggle('active', k === i));
-  document.getElementById('nav').textContent = (i + 1) + ' / ' + slides.length;
+let cur = 0;
+function go(n) {
+  cur = Math.max(0, Math.min(slides.length - 1, n));
+  slides.forEach((s, k) => { s.classList.toggle('active', k === cur); s.classList.toggle('before', k < cur); });
+  document.getElementById('progress').style.width = ((cur + 1) / slides.length * 100) + '%';
+  document.getElementById('count').innerHTML = '<b>' + String(cur + 1).padStart(2, '0') + '</b> / ' + String(slides.length).padStart(2, '0');
+  document.getElementById('hudTitle').textContent = 'Spieglein, Spieglein · ' + slides[cur].dataset.title;
+  history.replaceState(null, '', '#' + (cur + 1));
 }
+document.getElementById('prev').onclick = () => go(cur - 1);
+document.getElementById('next').onclick = () => go(cur + 1);
+document.getElementById('fs').onclick = () => { try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); } catch (e) {} };
 document.addEventListener('keydown', e => {
-  if (['ArrowRight', 'PageDown', ' '].includes(e.key)) show(i + 1);
-  if (['ArrowLeft', 'PageUp'].includes(e.key)) show(i - 1);
+  if (document.activeElement && document.activeElement.type === 'range') return;
+  if (['ArrowRight', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); go(cur + 1); }
+  if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); go(cur - 1); }
+  if (e.key === 'f') document.getElementById('fs').click();
 });
-document.addEventListener('click', e => { if (!e.target.closest('input')) show(i + 1); });
-show(0);
+let tx = null;
+document.addEventListener('touchstart', e => { if (e.target.type !== 'range') tx = e.touches[0].clientX; }, { passive: true });
+document.addEventListener('touchend', e => { if (tx === null) return; const d = e.changedTouches[0].clientX - tx; if (Math.abs(d) > 60) go(cur + (d < 0 ? 1 : -1)); tx = null; });
+go(Math.max(0, (parseInt(location.hash.slice(1)) || 1) - 1));
 
+/* ---------- Mathe ---------- */
 const rad = d => d * Math.PI / 180;
-const R = 160;
-function rot(p, a) { return [Math.cos(a) * p[0] - Math.sin(a) * p[1], Math.sin(a) * p[0] + Math.cos(a) * p[1]]; }
-function refl(p, t) { return [Math.cos(2 * t) * p[0] + Math.sin(2 * t) * p[1], Math.sin(2 * t) * p[0] - Math.cos(2 * t) * p[1]]; }
-const SC = 90; // Pixel pro Einheit
-const pt = p => (p[0] * SC).toFixed(1) + ',' + (-p[1] * SC).toFixed(1);
-const f = v => v.toFixed(2).replace('.', ',');
+const D = a => [[Math.cos(a), -Math.sin(a)], [Math.sin(a), Math.cos(a)]];
+const S = t => [[Math.cos(2 * t), Math.sin(2 * t)], [Math.sin(2 * t), -Math.cos(2 * t)]];
+const mul = (A, B) => [[A[0][0] * B[0][0] + A[0][1] * B[1][0], A[0][0] * B[0][1] + A[0][1] * B[1][1]], [A[1][0] * B[0][0] + A[1][1] * B[1][0], A[1][0] * B[0][1] + A[1][1] * B[1][1]]];
+const ap = (A, p) => [A[0][0] * p[0] + A[0][1] * p[1], A[1][0] * p[0] + A[1][1] * p[1]];
+const num = v => { const r = Math.round(v * 100) / 100; return (r === 0 ? 0 : r).toFixed(2).replace('.', ',').replace('-', '−'); };
+const matHTML = M => `<span class="mat"><span class="c1">${num(M[0][0])}</span><span class="c2">${num(M[0][1])}</span><span class="c1">${num(M[1][0])}</span><span class="c2">${num(M[1][1])}</span></span>`;
 
-// Drehung
-const rotA = document.getElementById('a');
-function updRot() {
-  const d = +rotA.value, a = rad(d);
-  const x = R * Math.cos(a), y = -R * Math.sin(a);
-  const l = document.getElementById('rotLine'), c = document.getElementById('rotDot');
-  l.setAttribute('x2', x); l.setAttribute('y2', y);
-  c.setAttribute('cx', x); c.setAttribute('cy', y);
-  document.getElementById('av').textContent = d + '°';
+/* ---------- SVG-Bausteine ---------- */
+const SC = 52;
+const X = p => (p[0] * SC).toFixed(1), Y = p => (-p[1] * SC).toFixed(1);
+const C = { ink: '#f2f0ea', mute: '#8f8d86', dim: '#4b4a45', line: '#2a2a27', lime: '#d7ff3a', blue: '#5b74ff', white: '#ffffff' };
+const F = [[0, 0], [0.4, 0], [0.4, 0.95], [1.05, 0.95], [1.05, 1.35], [0.4, 1.35], [0.4, 1.8], [1.3, 1.8], [1.3, 2.2], [0, 2.2]].map(p => [p[0] + 0.55, p[1] + 0.3]);
+function defs(id) {
+  return `<defs>${['lime', 'blue', 'mute'].map(c => `<marker id="${id}-${c}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1L9 5L1 9z" fill="${C[c]}"/></marker>`).join('')}</defs>`;
 }
-rotA.addEventListener('input', updRot); updRot();
+function axes() {
+  let s = '';
+  for (let k = -4; k <= 4; k++) if (k) s += `<line x1="${k * SC}" y1="-210" x2="${k * SC}" y2="210" stroke="${C.line}" stroke-width=".6"/><line x1="-210" y1="${k * SC}" x2="210" y2="${k * SC}" stroke="${C.line}" stroke-width=".6"/>`;
+  s += `<line x1="-210" x2="210" stroke="${C.dim}"/><line y1="-210" y2="210" stroke="${C.dim}"/>`;
+  s += `<text x="204" y="-8" fill="${C.mute}" font-family="JetBrains Mono, monospace" font-size="11" text-anchor="end">x₁</text><text x="8" y="-200" fill="${C.mute}" font-family="JetBrains Mono, monospace" font-size="11">x₂</text>`;
+  return s;
+}
+const poly = (pts, o) => `<polygon points="${pts.map(p => X(p) + ',' + Y(p)).join(' ')}" fill="${o.fill || 'none'}" fill-opacity="${o.fo || 0}" stroke="${o.stroke}" stroke-width="${o.w || 2}" ${o.dash ? `stroke-dasharray="${o.dash}"` : ''} stroke-linejoin="round"/>`;
+const arrow = (id, p, c, w = 3, lab) => `<line x1="0" y1="0" x2="${X(p)}" y2="${Y(p)}" stroke="${C[c]}" stroke-width="${w}" marker-end="url(#${id}-${c})"/>` + (lab ? `<text x="${(p[0] * SC * 1.12).toFixed(1)}" y="${(-p[1] * SC * 1.12 + 4).toFixed(1)}" fill="${C[c]}" font-family="JetBrains Mono, monospace" font-size="13" text-anchor="middle">${lab}</text>` : '');
+const axisLine = (t, c, dash, w = 2) => { const L = 4.1; return `<line x1="${X([-L * Math.cos(t), -L * Math.sin(t)])}" y1="${Y([-L * Math.cos(t), -L * Math.sin(t)])}" x2="${X([L * Math.cos(t), L * Math.sin(t)])}" y2="${Y([L * Math.cos(t), L * Math.sin(t)])}" stroke="${c}" stroke-width="${w}" stroke-dasharray="${dash}"/>`; };
+const origin = () => `<circle r="5" fill="${C.lime}"/><circle r="11" fill="none" stroke="${C.lime}" stroke-width="1" opacity=".6"/>`;
 
-// Spiegelung
-const mirA = document.getElementById('t');
-function updRef() {
-  const d = +mirA.value, t = rad(d);
-  const m = document.getElementById('mirror');
-  m.setAttribute('x1', -180 * Math.cos(t)); m.setAttribute('y1', 180 * Math.sin(t));
-  m.setAttribute('x2', 180 * Math.cos(t)); m.setAttribute('y2', -180 * Math.sin(t));
-  document.getElementById('tv').textContent = d + '°';
+/* ---------- Folie 3: Basis ---------- */
+const targets = { id: [[1, 0], [0, 1]], rot: D(rad(90)), ref: [[1, 0], [0, -1]] };
+let MB = targets.id, anim = null;
+function drawBasis(M) {
+  const sq = [[0, 0], [2, 0], [2, 2], [0, 2]].map(p => ap(M, p));
+  const fs = F.map(p => ap(M, p));
+  document.getElementById('svgBasis').innerHTML = defs('b') + axes()
+    + poly([[0, 0], [2, 0], [2, 2], [0, 2]], { stroke: C.dim, w: 1, dash: '4 6' })
+    + poly(sq, { stroke: C.mute, w: 1, fill: C.ink, fo: .04 })
+    + poly(fs, { stroke: C.ink, w: 1.5, fill: C.ink, fo: .08 })
+    + arrow('b', [2 * M[0][0], 2 * M[1][0]], 'lime', 3.5, 'f(e₁)')
+    + arrow('b', [2 * M[0][1], 2 * M[1][1]], 'blue', 3.5, 'f(e₂)') + origin();
+  document.getElementById('matBasis').innerHTML = matHTML(M);
 }
-mirA.addEventListener('input', updRef); updRef();
+function tweenTo(T) {
+  const A = MB.map(r => r.slice()), t0 = performance.now();
+  cancelAnimationFrame(anim);
+  const step = now => {
+    let k = Math.min(1, (now - t0) / 700); k = 1 - Math.pow(1 - k, 3);
+    MB = A.map((r, i) => r.map((v, j) => v + (T[i][j] - v) * k));
+    drawBasis(MB);
+    if (k < 1) anim = requestAnimationFrame(step);
+  };
+  anim = requestAnimationFrame(step);
+}
+document.querySelectorAll('#segBasis button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('#segBasis button').forEach(x => x.classList.toggle('on', x === b));
+  tweenTo(targets[b.dataset.k]);
+});
+drawBasis(MB);
 
-// Beispiel
-const P = [[1, 0.5], [2, 0.5], [1, 2]];
-const eaI = document.getElementById('ea'), etI = document.getElementById('et');
-function updEx() {
-  const da = +eaI.value, dt = +etI.value, a = rad(da), t = rad(dt);
-  const P1 = P.map(p => rot(p, a)), P2 = P1.map(p => refl(p, t));
-  const svg = document.getElementById('triSvg');
-  const poly = (pts, col, dash) => `<polygon points="${pts.map(pt).join(' ')}" fill="none" stroke="${col}" stroke-width="${dash ? 1.5 : 3}" ${dash ? 'stroke-dasharray="6 6"' : ''}/>`;
-  const mirrorLine = `<line x1="${-180 * Math.cos(t)}" y1="${180 * Math.sin(t)}" x2="${180 * Math.cos(t)}" y2="${-180 * Math.sin(t)}" stroke="#3d5bff" stroke-width="2" stroke-dasharray="10 8"/>`;
-  svg.innerHTML = `<line x1="-190" x2="190" stroke="#4a4a46"/><line y1="-190" y2="190" stroke="#4a4a46"/>` + mirrorLine + poly(P, '#4a4a46', true) + poly(P1, '#d7ff3a', false) + poly(P2, '#3d5bff', false);
-  document.getElementById('eav').textContent = da + '°';
-  document.getElementById('etv').textContent = dt + '°';
-  const fmt = p => '(' + f(p[0]) + ' | ' + f(p[1]) + ')';
-  document.getElementById('eqs').innerHTML = 'Eckpunkte nach Spiegelung:<br>' + P2.map(fmt).join(' &nbsp; ');
+/* ---------- Folie 4: Drehung ---------- */
+const rA = document.getElementById('rA');
+function drawRot() {
+  const d = +rA.value, a = rad(d), M = D(a), r = 40;
+  const large = d > 180 ? 1 : 0;
+  const arc = d === 0 || d === 360 ? '' : `<path d="M ${r} 0 A ${r} ${r} 0 ${large} 0 ${(r * Math.cos(a)).toFixed(1)} ${(-r * Math.sin(a)).toFixed(1)}" fill="none" stroke="${C.lime}" stroke-width="1.5"/>`;
+  const la = rad(d / 2);
+  document.getElementById('svgRot').innerHTML = defs('r') + axes()
+    + `<circle r="${3 * SC}" fill="none" stroke="${C.dim}" stroke-dasharray="3 7"/>`
+    + poly(F, { stroke: C.mute, w: 1.2, dash: '5 6' })
+    + poly(F.map(p => ap(M, p)), { stroke: C.lime, w: 2, fill: C.lime, fo: .12 })
+    + arc + `<text x="${(62 * Math.cos(la)).toFixed(1)}" y="${(-62 * Math.sin(la) + 5).toFixed(1)}" fill="${C.lime}" font-family="Instrument Serif, Georgia, serif" font-size="22" text-anchor="middle">α</text>`
+    + arrow('r', [3 * M[0][0], 3 * M[1][0]], 'lime', 3, 'D·e₁')
+    + arrow('r', [3 * M[0][1], 3 * M[1][1]], 'blue', 3, 'D·e₂') + origin();
+  document.getElementById('matRot').innerHTML = matHTML(M);
+  document.getElementById('rAo').textContent = d + '°';
 }
-eaI.addEventListener('input', updEx); etI.addEventListener('input', updEx); updEx();
+rA.oninput = drawRot; drawRot();
+
+/* ---------- Folie 5: Spiegelung ---------- */
+const rT = document.getElementById('rT');
+function drawRef() {
+  const d = +rT.value, t = rad(d), M = S(t), FR = F.map(p => ap(M, p));
+  let links = '';
+  [0, 3, 7, 9].forEach(i => { links += `<line x1="${X(F[i])}" y1="${Y(F[i])}" x2="${X(FR[i])}" y2="${Y(FR[i])}" stroke="${C.mute}" stroke-width=".8" stroke-dasharray="2 4"/><circle cx="${X(FR[i])}" cy="${Y(FR[i])}" r="2.5" fill="${C.blue}"/><circle cx="${X(F[i])}" cy="${Y(F[i])}" r="2.5" fill="${C.lime}"/>`; });
+  document.getElementById('svgRef').innerHTML = defs('s') + axes()
+    + axisLine(t, C.blue, '10 8', 2.2)
+    + links
+    + poly(F, { stroke: C.lime, w: 2, fill: C.lime, fo: .12 })
+    + poly(FR, { stroke: C.blue, w: 2, fill: C.blue, fo: .18 })
+    + `<text x="${X([3.7 * Math.cos(t), 3.7 * Math.sin(t)])}" y="${(+Y([3.7 * Math.cos(t), 3.7 * Math.sin(t)]) - 10).toFixed(1)}" fill="${C.blue}" font-family="JetBrains Mono, monospace" font-size="12" text-anchor="middle">Achse</text>`
+    + origin();
+  document.getElementById('matRef').innerHTML = matHTML(M);
+  document.getElementById('rTo').textContent = d + '°';
+}
+rT.oninput = drawRef; drawRef();
+
+/* ---------- Folie 6: Verkettung ---------- */
+const cA = document.getElementById('cA'), cT = document.getElementById('cT');
+let order = 'SD';
+function drawComp() {
+  const da = +cA.value, dt = +cT.value, a = rad(da), t = rad(dt);
+  const first = order === 'SD' ? D(a) : S(t), second = order === 'SD' ? S(t) : D(a);
+  const M = mul(second, first);
+  const mid = F.map(p => ap(first, p)), res = F.map(p => ap(M, p));
+  const eq = order === 'SD' ? t - a / 2 : t + a / 2;
+  let eqDeg = ((dt + (order === 'SD' ? -da / 2 : da / 2)) % 180 + 180) % 180;
+  document.getElementById('svgComp').innerHTML = defs('c') + axes()
+    + axisLine(t, C.blue, '10 8', 1.6)
+    + axisLine(eq, C.white, '2 5', 1.4)
+    + poly(F, { stroke: C.dim, w: 1.2, dash: '5 6' })
+    + poly(mid, { stroke: C.lime, w: 1.5, fill: C.lime, fo: .07 })
+    + poly(res, { stroke: C.blue, w: 2.4, fill: C.blue, fo: .2 })
+    + origin();
+  document.getElementById('matComp').innerHTML = matHTML(M);
+  document.getElementById('compName').textContent = order === 'SD' ? 'S·D' : 'D·S';
+  document.getElementById('compCap').textContent = (order === 'SD' ? 'S(θ) · D(α)' : 'D(α) · S(θ)') + ' — von rechts nach links lesen';
+  document.getElementById('compText').innerHTML = (order === 'SD' ? 'S(θ)·D(α) = <b>S(θ − α/2)</b>' : 'D(α)·S(θ) = <b>S(θ + α/2)</b>') + ' → eine einzige Spiegelung an der Achse <b>' + Math.round(eqDeg) + '°</b>';
+  document.getElementById('cAo').textContent = da + '°';
+  document.getElementById('cTo').textContent = dt + '°';
+}
+document.querySelectorAll('#segOrder button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('#segOrder button').forEach(x => x.classList.toggle('on', x === b));
+  order = b.dataset.o; drawComp();
+});
+cA.oninput = drawComp; cT.oninput = drawComp; drawComp();
 </script>
 </body>
 </html>
