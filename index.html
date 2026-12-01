@@ -77,8 +77,6 @@
   .cover-meta { display:flex; gap:4vw; margin-top:4vh; font-family:var(--mono); font-size:13px; color:var(--mute); flex-wrap:wrap; }
   .cover-meta span b { display:block; color:var(--ink); font-weight:400; margin-top:4px; font-family:var(--sans); font-size:15px; }
   .wheel { position:absolute; right:5vw; top:62%; width:min(30vw, 50vh); aspect-ratio:1; transform:translateY(-50%); z-index:1; }
-  .wheel .spin { transform-origin:center; animation:spin 24s linear infinite; }
-  @keyframes spin { to { transform:rotate(360deg); } }
 
   /* Thema */
   .quotes { display:grid; grid-template-columns:1fr 1fr; gap:3vw; margin-top:1vh; }
@@ -130,7 +128,7 @@
     .hud .title { display:none; }
   }
   @media (prefers-reduced-motion: reduce) {
-    .slide, .slide.active .rise, .wheel .spin, .progress { animation:none !important; transition:none !important; }
+    .slide, .slide.active .rise, .progress { animation:none !important; transition:none !important; }
   }
 </style>
 </head>
@@ -149,6 +147,7 @@
         <line x1="-106" y1="-106" x2="106" y2="106"/><line x1="-106" y1="106" x2="106" y2="-106"/>
       </g>
       <polygon points="30,-14 52,-14 52,-104 90,-104 90,-122 52,-122 52,-140 30,-140" fill="#5b74ff" opacity=".9"/>
+      <animateTransform attributeName="transform" type="rotate" from="0 0 0" to="360 0 0" dur="24s" repeatCount="indefinite"/>
     </g>
     <circle r="7" fill="#d7ff3a"/>
     <circle r="16" fill="none" stroke="#d7ff3a" stroke-width="1"/>
