@@ -34,16 +34,27 @@
   .kicker::after { content:''; height:1px; width:60px; background:var(--lime); opacity:.5; }
   h1, h2 { font-family:var(--serif); font-weight:400; margin:0; letter-spacing:-.01em; }
   h2 { font-size:clamp(34px, 4.6vw, 68px); line-height:1; margin:2vh 0 3.5vh; }
-  h2 em, h1 em { color:var(--lime); }
+  h2 em, h1 em { color:var(--lime); background:linear-gradient(100deg, #d7ff3a 0%, #efffa8 55%, #d7ff3a 100%); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; padding-right:.06em; }
   p { font-size:clamp(15px, 1.35vw, 19px); color:var(--mute); line-height:1.55; margin:0 0 1.6vh; max-width:52ch; }
   p strong { color:var(--ink); font-weight:500; }
 
   .grid2 { display:grid; grid-template-columns:1.1fr .9fr; gap:5vw; align-items:center; flex:1; min-height:0; }
   .stage { position:relative; height:100%; min-height:0; display:flex; flex-direction:column; justify-content:center; }
+  .stage:has(svg.plot) { padding:2vh 1.5vw; border-radius:24px; border:1px solid rgba(255,255,255,.06);
+    background:radial-gradient(ellipse at 50% 45%, rgba(91,116,255,.10), transparent 62%), radial-gradient(ellipse at 30% 70%, rgba(215,255,58,.05), transparent 55%), linear-gradient(180deg, #121211, #0d0d0c);
+    box-shadow:0 40px 100px -50px rgba(0,0,0,.9), inset 0 1px 0 rgba(255,255,255,.04); }
+  .glow-l { filter:drop-shadow(0 0 10px rgba(215,255,58,.45)); }
+  .glow-b { filter:drop-shadow(0 0 10px rgba(91,116,255,.6)); }
+  .glow-w { filter:drop-shadow(0 0 8px rgba(255,255,255,.35)); }
+  .aura { position:fixed; inset:0; pointer-events:none; overflow:hidden; z-index:0; }
+  .aura span { position:absolute; width:60vw; height:60vw; border-radius:50%; filter:blur(90px); opacity:.16; transition:transform 1.6s cubic-bezier(.2,.7,.2,1); }
+  .aura .a1 { background:#d7ff3a; left:-20vw; top:-30vw; opacity:.07; }
+  .aura .a2 { background:#5b74ff; right:-25vw; bottom:-35vw; }
+  .slide { z-index:1; }
   svg.plot { width:100%; height:100%; max-height:58vh; overflow:visible; }
   .side { display:flex; flex-direction:column; gap:2.2vh; }
 
-  .card { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:2.4vh 1.8vw; }
+  .card { background:linear-gradient(180deg, rgba(255,255,255,.035), rgba(255,255,255,.012)); border:1px solid rgba(255,255,255,.07); border-radius:18px; padding:2.4vh 1.8vw; box-shadow:0 30px 80px -45px rgba(0,0,0,.9), inset 0 1px 0 rgba(255,255,255,.05); backdrop-filter:blur(6px); }
   .card .cap { font-family:var(--mono); font-size:11px; letter-spacing:.2em; text-transform:uppercase; color:var(--mute); margin-bottom:1.2vh; }
 
   .mat-row { display:flex; align-items:center; gap:14px; font-family:var(--serif); font-size:clamp(22px, 2.1vw, 32px); flex-wrap:wrap; }
@@ -143,6 +154,7 @@
 </style>
 </head>
 <body>
+<div class="aura" aria-hidden="true"><span class="a1"></span><span class="a2"></span></div>
 <div class="progress" id="progress"></div>
 
 <!-- 1 Cover -->
@@ -359,13 +371,19 @@
 /* ---------- Navigation ---------- */
 const slides = [...document.querySelectorAll('.slide')];
 let cur = 0;
+const onEnter = {};
 function go(n) {
+  const prev = cur;
   cur = Math.max(0, Math.min(slides.length - 1, n));
   slides.forEach((s, k) => { s.classList.toggle('active', k === cur); s.classList.toggle('before', k < cur); });
   document.getElementById('progress').style.width = ((cur + 1) / slides.length * 100) + '%';
   document.getElementById('count').innerHTML = '<b>' + String(cur + 1).padStart(2, '0') + '</b> / ' + String(slides.length).padStart(2, '0');
   document.getElementById('hudTitle').textContent = 'Spieglein, Spieglein · ' + slides[cur].dataset.title;
   history.replaceState(null, '', '#' + (cur + 1));
+  const a1 = document.querySelector('.aura .a1'), a2 = document.querySelector('.aura .a2');
+  a1.style.transform = `translate(${(cur % 4) * 9}vw, ${(cur % 3) * 8}vh)`;
+  a2.style.transform = `translate(${-(cur % 3) * 10}vw, ${-(cur % 4) * 7}vh)`;
+  const h = onEnter[slides[cur].dataset.title]; if (h && prev !== cur) setTimeout(h, 350);
 }
 document.getElementById('prev').onclick = () => go(cur - 1);
 document.getElementById('next').onclick = () => go(cur + 1);
@@ -394,19 +412,28 @@ const matHTML = M => `<span class="mat"><span class="c1">${num(M[0][0])}</span><
 const SC = 52;
 const X = p => (p[0] * SC).toFixed(1), Y = p => (-p[1] * SC).toFixed(1);
 const C = { ink: '#f2f0ea', mute: '#8f8d86', dim: '#4b4a45', line: '#2a2a27', lime: '#d7ff3a', blue: '#5b74ff', white: '#ffffff' };
-const F = [[0, 0], [0.4, 0], [0.4, 0.95], [1.05, 0.95], [1.05, 1.35], [0.4, 1.35], [0.4, 1.8], [1.3, 1.8], [1.3, 2.2], [0, 2.2]].map(p => [p[0] + 0.55, p[1] + 0.3]);
+const F = [[0.45, 1.25], [1.95, 1.55], [0.95, 2.75]];
+const LET = ['A', 'B', 'C'];
+function verts(pts, col, mark, small) {
+  const cx = (pts[0][0] + pts[1][0] + pts[2][0]) / 3, cy = (pts[0][1] + pts[1][1] + pts[2][1]) / 3;
+  return pts.map((p, i) => {
+    const dx = p[0] - cx, dy = p[1] - cy, L = Math.hypot(dx, dy) || 1;
+    const lx = p[0] * SC + dx / L * 16, ly = -p[1] * SC - dy / L * 16 + 4;
+    return `<circle cx="${X(p)}" cy="${Y(p)}" r="${small ? 2.5 : 4}" fill="${col}"/>` + (small ? '' : `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" fill="${col}" font-family="JetBrains Mono, monospace" font-size="12" text-anchor="middle">${LET[i]}${mark}</text>`);
+  }).join('');
+}
 function defs(id) {
   return `<defs>${['lime', 'blue', 'mute'].map(c => `<marker id="${id}-${c}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1L9 5L1 9z" fill="${C[c]}"/></marker>`).join('')}</defs>`;
 }
 function axes() {
   let s = '';
-  for (let k = -4; k <= 4; k++) if (k) s += `<line x1="${k * SC}" y1="-210" x2="${k * SC}" y2="210" stroke="${C.line}" stroke-width=".6"/><line x1="-210" y1="${k * SC}" x2="210" y2="${k * SC}" stroke="${C.line}" stroke-width=".6"/>`;
+  for (let k = -4; k <= 4; k++) if (k) { const o = (1 - Math.abs(k) / 5).toFixed(2); s += `<line x1="${k * SC}" y1="-210" x2="${k * SC}" y2="210" stroke="${C.line}" stroke-width=".7" opacity="${o}"/><line x1="-210" y1="${k * SC}" x2="210" y2="${k * SC}" stroke="${C.line}" stroke-width=".7" opacity="${o}"/>`; }
   s += `<line x1="-210" x2="210" stroke="${C.dim}"/><line y1="-210" y2="210" stroke="${C.dim}"/>`;
   s += `<text x="204" y="-8" fill="${C.mute}" font-family="JetBrains Mono, monospace" font-size="11" text-anchor="end">x₁</text><text x="8" y="-200" fill="${C.mute}" font-family="JetBrains Mono, monospace" font-size="11">x₂</text>`;
   return s;
 }
 const poly = (pts, o) => `<polygon points="${pts.map(p => X(p) + ',' + Y(p)).join(' ')}" fill="${o.fill || 'none'}" fill-opacity="${o.fo || 0}" stroke="${o.stroke}" stroke-width="${o.w || 2}" ${o.dash ? `stroke-dasharray="${o.dash}"` : ''} stroke-linejoin="round"/>`;
-const arrow = (id, p, c, w = 3, lab) => `<line x1="0" y1="0" x2="${X(p)}" y2="${Y(p)}" stroke="${C[c]}" stroke-width="${w}" marker-end="url(#${id}-${c})"/>` + (lab ? `<text x="${(p[0] * SC * 1.12).toFixed(1)}" y="${(-p[1] * SC * 1.12 + 4).toFixed(1)}" fill="${C[c]}" font-family="JetBrains Mono, monospace" font-size="13" text-anchor="middle">${lab}</text>` : '');
+const arrow = (id, p, c, w = 3, lab) => `<line class="${c === 'lime' ? 'glow-l' : c === 'blue' ? 'glow-b' : ''}" x1="0" y1="0" x2="${X(p)}" y2="${Y(p)}" stroke="${C[c]}" stroke-width="${w}" marker-end="url(#${id}-${c})"/>` + (lab ? `<text x="${(p[0] * SC * 1.12).toFixed(1)}" y="${(-p[1] * SC * 1.12 + 4).toFixed(1)}" fill="${C[c]}" font-family="JetBrains Mono, monospace" font-size="13" text-anchor="middle">${lab}</text>` : '');
 const axisLine = (t, c, dash, w = 2) => { const L = 4.1; return `<line x1="${X([-L * Math.cos(t), -L * Math.sin(t)])}" y1="${Y([-L * Math.cos(t), -L * Math.sin(t)])}" x2="${X([L * Math.cos(t), L * Math.sin(t)])}" y2="${Y([L * Math.cos(t), L * Math.sin(t)])}" stroke="${c}" stroke-width="${w}" stroke-dasharray="${dash}"/>`; };
 const origin = () => `<circle r="5" fill="${C.lime}"/><circle r="11" fill="none" stroke="${C.lime}" stroke-width="1" opacity=".6"/>`;
 
@@ -418,8 +445,7 @@ function drawBasis(M) {
   const fs = F.map(p => ap(M, p));
   document.getElementById('svgBasis').innerHTML = defs('b') + axes()
     + poly([[0, 0], [2, 0], [2, 2], [0, 2]], { stroke: C.dim, w: 1, dash: '4 6' })
-    + poly(sq, { stroke: C.mute, w: 1, fill: C.ink, fo: .04 })
-    + poly(fs, { stroke: C.ink, w: 1.5, fill: C.ink, fo: .08 })
+    + `<g class="glow-w">` + poly(sq, { stroke: C.ink, w: 1.4, fill: C.ink, fo: .06 }) + `</g>`
     + arrow('b', [2 * M[0][0], 2 * M[1][0]], 'lime', 3.5, 'f(e₁)')
     + arrow('b', [2 * M[0][1], 2 * M[1][1]], 'blue', 3.5, 'f(e₂)') + origin();
   document.getElementById('matBasis').innerHTML = matHTML(M);
@@ -450,8 +476,8 @@ function drawRot() {
   const la = rad(d / 2);
   document.getElementById('svgRot').innerHTML = defs('r') + axes()
     + `<circle r="${3 * SC}" fill="none" stroke="${C.dim}" stroke-dasharray="3 7"/>`
-    + poly(F, { stroke: C.mute, w: 1.2, dash: '5 6' })
-    + poly(F.map(p => ap(M, p)), { stroke: C.lime, w: 2, fill: C.lime, fo: .12 })
+    + poly(F, { stroke: C.dim, w: 1.2, dash: '5 6' }) + verts(F, C.dim, '', true)
+    + `<g class="glow-l">` + poly(F.map(p => ap(M, p)), { stroke: C.lime, w: 2.2, fill: C.lime, fo: .14 }) + verts(F.map(p => ap(M, p)), C.lime, '′') + `</g>`
     + arc + `<text x="${(62 * Math.cos(la)).toFixed(1)}" y="${(-62 * Math.sin(la) + 5).toFixed(1)}" fill="${C.lime}" font-family="Instrument Serif, Georgia, serif" font-size="22" text-anchor="middle">α</text>`
     + arrow('r', [3 * M[0][0], 3 * M[1][0]], 'lime', 3, 'D·e₁')
     + arrow('r', [3 * M[0][1], 3 * M[1][1]], 'blue', 3, 'D·e₂') + origin();
@@ -465,12 +491,12 @@ const rT = document.getElementById('rT');
 function drawRef() {
   const d = +rT.value, t = rad(d), M = S(t), FR = F.map(p => ap(M, p));
   let links = '';
-  [0, 3, 7, 9].forEach(i => { links += `<line x1="${X(F[i])}" y1="${Y(F[i])}" x2="${X(FR[i])}" y2="${Y(FR[i])}" stroke="${C.mute}" stroke-width=".8" stroke-dasharray="2 4"/><circle cx="${X(FR[i])}" cy="${Y(FR[i])}" r="2.5" fill="${C.blue}"/><circle cx="${X(F[i])}" cy="${Y(F[i])}" r="2.5" fill="${C.lime}"/>`; });
+  [0, 1, 2].forEach(i => { links += `<line x1="${X(F[i])}" y1="${Y(F[i])}" x2="${X(FR[i])}" y2="${Y(FR[i])}" stroke="${C.mute}" stroke-width=".8" stroke-dasharray="2 4"/>`; });
   document.getElementById('svgRef').innerHTML = defs('s') + axes()
     + axisLine(t, C.blue, '10 8', 2.2)
     + links
-    + poly(F, { stroke: C.lime, w: 2, fill: C.lime, fo: .12 })
-    + poly(FR, { stroke: C.blue, w: 2, fill: C.blue, fo: .18 })
+    + `<g class="glow-l">` + poly(F, { stroke: C.lime, w: 2, fill: C.lime, fo: .12 }) + verts(F, C.lime, '') + `</g>`
+    + `<g class="glow-b">` + poly(FR, { stroke: C.blue, w: 2.2, fill: C.blue, fo: .2 }) + verts(FR, C.blue, '′') + `</g>`
     + `<text x="${X([3.7 * Math.cos(t), 3.7 * Math.sin(t)])}" y="${(+Y([3.7 * Math.cos(t), 3.7 * Math.sin(t)]) - 10).toFixed(1)}" fill="${C.blue}" font-family="JetBrains Mono, monospace" font-size="12" text-anchor="middle">Achse</text>`
     + origin();
   document.getElementById('matRef').innerHTML = matHTML(M);
@@ -491,9 +517,9 @@ function drawComp() {
   document.getElementById('svgComp').innerHTML = defs('c') + axes()
     + axisLine(t, C.blue, '10 8', 1.6)
     + axisLine(eq, C.white, '2 5', 1.4)
-    + poly(F, { stroke: C.dim, w: 1.2, dash: '5 6' })
-    + poly(mid, { stroke: C.lime, w: 1.5, fill: C.lime, fo: .07 })
-    + poly(res, { stroke: C.blue, w: 2.4, fill: C.blue, fo: .2 })
+    + poly(F, { stroke: C.dim, w: 1.2, dash: '5 6' }) + verts(F, C.dim, '', true)
+    + poly(mid, { stroke: C.lime, w: 1.5, fill: C.lime, fo: .07 }) + verts(mid, C.lime, '', true)
+    + `<g class="glow-b">` + poly(res, { stroke: C.blue, w: 2.4, fill: C.blue, fo: .22 }) + verts(res, C.blue, '″') + `</g>`
     + origin();
   document.getElementById('matComp').innerHTML = matHTML(M);
   document.getElementById('compName').textContent = order === 'SD' ? 'S·D' : 'D·S';
@@ -576,6 +602,27 @@ svg3.addEventListener('pointermove', e => { if (!drag) return; yaw = drag[2] + (
 svg3.addEventListener('pointerup', () => drag = null);
 svg3.addEventListener('pointercancel', () => drag = null);
 draw3d();
+
+/* ---------- Auto-Demos ---------- */
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function sweep(inputs, draw, ms = 1600) {
+  if (reduce) return;
+  const targets = inputs.map(([el, from, to]) => [el, from, to]);
+  const t0 = performance.now();
+  const step = now => {
+    let k = Math.min(1, (now - t0) / ms); k = k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+    targets.forEach(([el, a, b]) => el.value = Math.round(a + (b - a) * k));
+    draw();
+    if (k < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+onEnter['Grundidee'] = () => { const b = document.querySelector('#segBasis [data-k="rot"]'); MB = targets.id; drawBasis(MB); setTimeout(() => b.click(), 300); };
+onEnter['Drehung'] = () => sweep([[rA, 0, +rA.value || 50]], drawRot);
+onEnter['Spiegelung'] = () => sweep([[rT, 90, +rT.value || 30]], drawRef);
+onEnter['Verkettung'] = () => sweep([[cA, 0, +cA.value || 40]], drawComp);
+onEnter['Ausblick R³'] = () => { const y0 = yaw; sweep([[a3, 0, +a3.value || 60]], () => { draw3d(); }, 1800); };
+{ const h = onEnter[slides[cur].dataset.title]; if (h) setTimeout(h, 400); }
 </script>
 </body>
 </html>
