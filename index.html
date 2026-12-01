@@ -161,6 +161,20 @@
   .src.compact > div { padding:1.5vh 0; font-size:clamp(13px, 1.1vw, 16px); grid-template-columns:44px 1fr; }
   .src a { color:inherit; text-decoration:none; border-bottom:1px solid var(--dim); }
   .src a:hover { color:var(--lime); border-color:var(--lime); }
+  .hpanel { display:none; } .hpanel.on { display:block; animation:rise .5s cubic-bezier(.2,.7,.2,1) both; }
+  .hstep { opacity:0; transition:opacity .5s, transform .5s; transform:translateY(6px); margin-top:1.6vh; }
+  .hstep:first-of-type { margin-top:0; }
+  .hstep.past { opacity:.42; transform:none; } .hstep.cur { opacity:1; transform:none; }
+  .hstep .hl { font-size:clamp(13px, 1.1vw, 16px); color:var(--mute); margin-bottom:.6vh; }
+  .hstep .hl b { color:var(--ink); font-weight:500; }
+  .hstep .mat-row { font-size:clamp(16px, 1.45vw, 22px); gap:10px; }
+  .hstep .mat { row-gap:.05em; column-gap:.9em; }
+  .hstep .mat .q { color:var(--dim); }
+  .hnav { display:flex; align-items:center; gap:14px; font-family:var(--mono); font-size:13px; color:var(--mute); }
+  .hnav button { width:36px; height:36px; border-radius:50%; border:1px solid rgba(255,255,255,.1); background:rgba(21,21,19,.7); color:var(--ink); cursor:pointer; font-size:15px; }
+  .hnav button:hover { border-color:var(--lime); color:var(--lime); }
+  .hnav .bar { flex:1; height:2px; background:var(--dim); border-radius:2px; overflow:hidden; }
+  .hnav .bar i { display:block; height:100%; background:var(--lime); transition:width .5s cubic-bezier(.2,.7,.2,1); box-shadow:0 0 10px rgba(215,255,58,.6); }
   /* UI */
   .progress { position:fixed; left:0; top:0; height:2px; background:var(--lime); transition:width .5s cubic-bezier(.2,.7,.2,1); z-index:10; }
   .hud { position:fixed; left:7vw; right:3vw; bottom:3.5vh; display:flex; align-items:center; justify-content:space-between; z-index:10; font-family:var(--mono); font-size:12px; color:var(--mute); }
@@ -319,9 +333,39 @@
   </div>
 </section>
 
+<!-- 5b Herleitung -->
+<section class="slide" data-title="Herleitung">
+  <div class="kicker rise">04 — Herleitung</div>
+  <h2 class="rise">Woher die Matrizen <em>kommen.</em></h2>
+  <div class="grid2">
+    <div class="stage rise"><svg class="plot" id="svgH" viewBox="-220 -220 440 440"></svg></div>
+    <div class="side rise">
+      <div class="hpanel" data-from="1" data-to="2"><div class="card">
+        <div class="cap">Teil 1 · Drehmatrix über den Einheitskreis</div>
+        <div class="hstep" data-s="1"><div class="hl"><b>e₁</b> wird um α gedreht und landet auf dem Einheitskreis bei <b>(cos α, sin α)</b>. Das ist die erste Spalte.</div>
+          <div class="mat-row">D(α) = <span class="mat"><span class="c1">cos α</span><span class="c2"><span class="q">?</span></span><span class="c1">sin α</span><span class="c2"><span class="q">?</span></span></span></div></div>
+        <div class="hstep" data-s="2"><div class="hl"><b>e₂</b> steht senkrecht auf e₁ und landet bei <b>(−sin α, cos α)</b>. Das ist die zweite Spalte.</div>
+          <div class="mat-row">D(α) = <span class="mat"><span class="c1">cos α</span><span class="c2">−sin α</span><span class="c1">sin α</span><span class="c2">cos α</span></span></div></div>
+      </div></div>
+      <div class="hpanel" data-from="3" data-to="6"><div class="card">
+        <div class="cap">Teil 2 · Spiegelmatrix mit c = cos θ, s = sin θ</div>
+        <div class="hstep" data-s="3"><div class="hl"><b>Trick:</b> Achse auf die x-Achse drehen, dort spiegeln, zurückdrehen.</div>
+          <div class="mat-row">S(θ) = D(θ) · <span class="mat"><span class="c1">1</span><span class="c2">0</span><span class="c1">0</span><span class="c2">−1</span></span> · D(−θ)</div></div>
+        <div class="hstep" data-s="4"><div class="hl">Geometrisch zuerst <b>D(−θ)</b>, dann <b>S₀</b> (rechts nach links). Rechnen darf man in beliebiger Klammerung, das Produkt ist <b>assoziativ</b>. Also erst links:</div>
+          <div class="mat-row">D(θ) · S₀ = <span class="mat"><span class="c1">c</span><span class="c2">−s</span><span class="c1">s</span><span class="c2">c</span></span> · <span class="mat"><span class="c1">1</span><span class="c2">0</span><span class="c1">0</span><span class="c2">−1</span></span> = <span class="mat"><span class="c1">c</span><span class="c2">s</span><span class="c1">s</span><span class="c2">−c</span></span></div></div>
+        <div class="hstep" data-s="5"><div class="hl">Am Ende <b>D(θ)</b>: zurückdrehen. Rechnerisch fehlt noch der Faktor D(−θ):</div>
+          <div class="mat-row"><span class="mat"><span class="c1">c</span><span class="c2">s</span><span class="c1">s</span><span class="c2">−c</span></span> · <span class="mat"><span class="c1">c</span><span class="c2">s</span><span class="c1">−s</span><span class="c2">c</span></span> = <span class="mat"><span class="c1">c² − s²</span><span class="c2">2sc</span><span class="c1">2sc</span><span class="c2">s² − c²</span></span></div></div>
+        <div class="hstep" data-s="6"><div class="hl">Mit <b>c² − s² = cos 2θ</b> und <b>2sc = sin 2θ</b> (Additionstheoreme):</div>
+          <div class="mat-row">S(θ) = <span class="mat"><span class="c1">cos 2θ</span><span class="c2">sin 2θ</span><span class="c1">sin 2θ</span><span class="c2">−cos 2θ</span></span></div></div>
+      </div></div>
+      <div class="hnav"><button id="hPrev" aria-label="Vorheriger Schritt">←</button><span id="hCount">Schritt 1 / 6</span><div class="bar"><i id="hBar"></i></div><button id="hNext" aria-label="Nächster Schritt">→</button></div>
+    </div>
+  </div>
+</section>
+
 <!-- 6 Verkettung -->
 <section class="slide" data-title="Verkettung">
-  <div class="kicker rise">04 — Verkettung</div>
+  <div class="kicker rise">05 — Verkettung</div>
   <h2 class="rise">Hintereinander heißt <em>multiplizieren.</em></h2>
   <div class="grid2">
     <div class="stage rise"><svg class="plot" id="svgComp" viewBox="-220 -220 440 440"></svg>
@@ -345,7 +389,7 @@
 
 <!-- 7 Analogie -->
 <section class="slide" data-title="Analogie">
-  <div class="kicker rise">05 — Analogie zur Analysis</div>
+  <div class="kicker rise">06 — Analogie zur Analysis</div>
   <h2 class="rise">Gleiche Idee, <em>andere Schreibweise.</em></h2>
   <div class="compare rise">
     <div class="h">Analysis</div><div class="h mid"></div><div class="h">Matrizen</div>
@@ -364,7 +408,7 @@
 
 <!-- 8 R3 -->
 <section class="slide" data-title="Ausblick R³">
-  <div class="kicker rise">06 — Ausblick in den R³</div>
+  <div class="kicker rise">07 — Ausblick in den R³</div>
   <h2 class="rise">Eine Dimension mehr, <em>eine Überraschung.</em></h2>
   <div class="grid2">
     <div class="stage rise">
@@ -393,7 +437,7 @@
 <!-- 9 Schluss -->
 <section class="slide" data-title="Fazit">
   
-  <div class="kicker rise">07 — Fazit</div>
+  <div class="kicker rise">08 — Fazit</div>
   <h2 class="rise">Zwei Matrizen,<br><em>ein Prinzip.</em></h2>
   <div class="facts rise">
     <div class="fact"><svg viewBox="-60 -40 120 80" aria-hidden="true">
@@ -489,7 +533,7 @@ function go(n) {
   const a1 = document.querySelector('.aura .a1'), a2 = document.querySelector('.aura .a2');
   a1.style.transform = `translate(${(cur % 4) * 9}vw, ${(cur % 3) * 8}vh)`;
   a2.style.transform = `translate(${-(cur % 3) * 10}vw, ${-(cur % 4) * 7}vh)`;
-  const h = onEnter[slides[cur].dataset.title]; if (h && prev !== cur) setTimeout(h, 350);
+  const h = onEnter[slides[cur].dataset.title]; if (h && prev !== cur) { const dir = prev > cur ? -1 : 1; setTimeout(() => h(dir), slides[cur].dataset.title === 'Herleitung' ? 0 : 350); }
 }
 { const d = document.getElementById('dots'); slides.forEach((sl, k) => { const b = document.createElement('button'); b.setAttribute('aria-label', 'Folie ' + (k + 1) + ': ' + sl.dataset.title); b.onclick = () => go(k); d.appendChild(b); }); }
 document.getElementById('prev').onclick = () => go(cur - 1);
@@ -497,6 +541,7 @@ document.getElementById('next').onclick = () => go(cur + 1);
 document.getElementById('fs').onclick = () => { try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); } catch (e) {} };
 document.addEventListener('keydown', e => {
   if (document.activeElement && document.activeElement.type === 'range') return;
+  if (hKey(e)) return;
   if (['ArrowRight', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); go(cur + 1); }
   if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); go(cur - 1); }
   if (e.key === 'f') document.getElementById('fs').click();
@@ -727,6 +772,71 @@ function sweep(inputs, draw, ms = 1600) {
 onEnter['Grundidee'] = () => { const b = document.querySelector('#segBasis [data-k="rot"]'); MB = targets.id; drawBasis(MB); setTimeout(() => b.click(), 300); };
 onEnter['Drehung'] = () => sweep([[rA, 0, +rA.value || 50]], drawRot);
 onEnter['Spiegelung'] = () => sweep([[rT, 90, +rT.value || 30]], drawRef);
+
+/* ---------- Folie Herleitung ---------- */
+const HS = { step: 1, max: 6 };
+const HA = rad(35), HT = rad(30);
+function hKey(e) {
+  if (!slides[cur] || slides[cur].dataset.title !== 'Herleitung') return false;
+  if (['ArrowRight', 'PageDown', ' '].includes(e.key) && HS.step < HS.max) { e.preventDefault(); HS.step++; drawH(); return true; }
+  if (['ArrowLeft', 'PageUp'].includes(e.key) && HS.step > 1) { e.preventDefault(); HS.step--; drawH(); return true; }
+  return false;
+}
+const lab = (x, y, t, c, anchor = 'middle', size = 13) => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" fill="${c}" font-family="JetBrains Mono, monospace" font-size="${size}" text-anchor="${anchor}">${t}</text>`;
+const dash = (a, b, c, w = 1.2) => `<line x1="${X(a)}" y1="${Y(a)}" x2="${X(b)}" y2="${Y(b)}" stroke="${c}" stroke-width="${w}" stroke-dasharray="4 5"/>`;
+function drawH() {
+  const st = HS.step, R = 3;
+  let g = defs('h') + axes('h');
+  if (st <= 2) {
+    g += `<circle r="${R * SC}" fill="none" stroke="${C.dim}" stroke-dasharray="3 7"/>`;
+    const p1 = [R * Math.cos(HA), R * Math.sin(HA)];
+    const ar = 38; g += `<path d="M ${ar} 0 A ${ar} ${ar} 0 0 0 ${(ar * Math.cos(HA)).toFixed(1)} ${(-ar * Math.sin(HA)).toFixed(1)}" fill="none" stroke="${C.lime}" stroke-width="1.5"/>` + lab(56 * Math.cos(HA / 2), -56 * Math.sin(HA / 2) + 5, 'α', C.lime, 'middle', 16);
+    g += dash(p1, [p1[0], 0], C.lime) + dash(p1, [0, p1[1]], C.lime);
+    g += lab(p1[0] * SC / 2, 20, 'cos α', C.lime) + lab(-8, -p1[1] * SC + 4, 'sin α', C.lime, 'end');
+    g += `<g class="glow-l">` + arrow('h', p1, 'lime', 3.5, '') + `</g>` + lab(p1[0] * SC + 14, -p1[1] * SC - 8, 'D·e₁', C.lime, 'start');
+    g += arrow('h', [R, 0], 'mute', 1.2, '') + lab(R * SC - 4, 20, 'e₁', C.mute);
+    if (st === 2) {
+      const p2 = [-R * Math.sin(HA), R * Math.cos(HA)];
+      g += dash(p2, [p2[0], 0], C.blue) + dash(p2, [0, p2[1]], C.blue);
+      g += lab(p2[0] * SC / 2, 20, '−sin α', C.blue) + lab(8, -p2[1] * SC + 4, 'cos α', C.blue, 'start');
+      g += arrow('h', [0, R], 'mute', 1.2, '') + lab(14, -R * SC + 4, 'e₂', C.mute, 'start');
+      g += `<g class="glow-b">` + arrow('h', p2, 'blue', 3.5, '') + `</g>` + lab(p2[0] * SC - 10, -p2[1] * SC - 8, 'D·e₂', C.blue, 'end');
+      const q = 14, u = [Math.cos(HA), Math.sin(HA)], v = [-Math.sin(HA), Math.cos(HA)];
+      g += `<path d="M ${(q * u[0]).toFixed(1)} ${(-q * u[1]).toFixed(1)} L ${(q * (u[0] + v[0])).toFixed(1)} ${(-q * (u[1] + v[1])).toFixed(1)} L ${(q * v[0]).toFixed(1)} ${(-q * v[1]).toFixed(1)}" fill="none" stroke="${C.ink}" stroke-width="1"/>`;
+    }
+  } else {
+    const T1 = F.map(p => ap(D(-HT), p)), T2 = T1.map(p => [p[0], -p[1]]), T3 = T2.map(p => ap(D(HT), p));
+    const cap = { 3: 'Ausgangslage: Achse unter θ = 30°', 4: 'Schritt ①② · um −θ drehen, an x-Achse spiegeln', 5: 'Schritt ③ · um θ zurückdrehen', 6: 'Ergebnis: S(θ) · Dreieck' }[st];
+    if (st === 3) {
+      g += axisLine(HT, C.blue, '10 8', 2.2) + lab(3.6 * Math.cos(HT) * SC, -3.6 * Math.sin(HT) * SC - 10, 'Achse θ', C.blue);
+      g += `<g class="glow-l">` + poly(F, { stroke: C.lime, w: 2.2, fill: C.lime, fo: .14 }) + verts(F, C.lime, '') + `</g>`;
+    } else if (st === 4) {
+      g += axisLine(HT, C.blue, '4 8', 1, .4) + axisLine(0, C.blue, '10 8', 2.2);
+      g += poly(F, { stroke: C.dim, w: 1.2, dash: '5 6' }) + verts(F, C.dim, '', true);
+      g += poly(T1, { stroke: C.lime, w: 1.6, fill: C.lime, fo: .08 }) + verts(T1, C.lime, '', true);
+      g += `<g class="glow-w">` + poly(T2, { stroke: C.ink, w: 2.2, fill: C.ink, fo: .1 }) + verts(T2, C.ink, '*') + `</g>`;
+      g += lab(-200, -196, '① D(−θ)  ② S₀', C.mute, 'start', 12);
+    } else {
+      g += axisLine(HT, C.blue, '10 8', 2.2);
+      g += poly(F, { stroke: C.lime, w: 1.4, fill: C.lime, fo: .06 }) + verts(F, C.lime, '', st === 5);
+      if (st === 5) g += poly(T2, { stroke: C.dim, w: 1.2, dash: '5 6' }) + verts(T2, C.dim, '', true);
+      g += `<g class="glow-b">` + poly(T3, { stroke: C.blue, w: 2.4, fill: C.blue, fo: .2 }) + verts(T3, C.blue, '′') + `</g>`;
+      if (st === 6) { [0, 1, 2].forEach(i => g += dash(F[i], T3[i], C.mute, .8)); }
+      g += lab(-200, -196, st === 5 ? '③ D(θ): zurückdrehen' : 'gleiches Ergebnis wie direkt gespiegelt', C.mute, 'start', 12);
+    }
+    g += lab(-200, 205, cap, C.ink, 'start', 12);
+  }
+  g += origin();
+  document.getElementById('svgH').innerHTML = g;
+  document.querySelectorAll('.hpanel').forEach(pn => pn.classList.toggle('on', st >= +pn.dataset.from && st <= +pn.dataset.to));
+  document.querySelectorAll('.hstep').forEach(el => { const k = +el.dataset.s; el.classList.toggle('cur', k === st); el.classList.toggle('past', k < st); });
+  document.getElementById('hCount').textContent = 'Schritt ' + st + ' / ' + HS.max;
+  document.getElementById('hBar').style.width = (st / HS.max * 100) + '%';
+}
+document.getElementById('hNext').onclick = () => { if (HS.step < HS.max) { HS.step++; drawH(); } else go(cur + 1); };
+document.getElementById('hPrev').onclick = () => { if (HS.step > 1) { HS.step--; drawH(); } else go(cur - 1); };
+onEnter['Herleitung'] = dir => { HS.step = dir < 0 ? HS.max : 1; drawH(); };
+drawH();
 onEnter['Verkettung'] = () => sweep([[cA, 0, +cA.value || 40]], drawComp);
 onEnter['Ausblick R³'] = () => { const y0 = yaw; sweep([[a3, 0, +a3.value || 60]], () => { draw3d(); }, 1800); };
 { const h = onEnter[slides[cur].dataset.title]; if (h) setTimeout(h, 400); }
