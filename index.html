@@ -170,6 +170,8 @@
   .hstep .mat-row { font-size:clamp(16px, 1.45vw, 22px); gap:10px; }
   .hstep .mat { row-gap:.05em; column-gap:.9em; }
   .hstep .mat .q { color:var(--dim); }
+  .hstep.cur .mat-row > .mat:last-child { animation:pop 1.4s ease-out .2s both; }
+  @keyframes pop { 0% { box-shadow:0 0 0 0 rgba(215,255,58,0); } 35% { box-shadow:0 0 28px 2px rgba(215,255,58,.35); background:rgba(215,255,58,.06); } 100% { box-shadow:0 0 0 0 rgba(215,255,58,0); background:transparent; } }
   .hnav { display:flex; align-items:center; gap:14px; font-family:var(--mono); font-size:13px; color:var(--mute); }
   .hnav button { width:36px; height:36px; border-radius:50%; border:1px solid rgba(255,255,255,.1); background:rgba(21,21,19,.7); color:var(--ink); cursor:pointer; font-size:15px; }
   .hnav button:hover { border-color:var(--lime); color:var(--lime); }
@@ -350,10 +352,10 @@
       <div class="hpanel" data-from="3" data-to="6"><div class="card">
         <div class="cap">Teil 2 · Spiegelmatrix mit c = cos θ, s = sin θ</div>
         <div class="hstep" data-s="3"><div class="hl"><b>Trick:</b> Achse auf die x-Achse drehen, dort spiegeln, zurückdrehen.</div>
-          <div class="mat-row">S(θ) = D(θ) · <span class="mat"><span class="c1">1</span><span class="c2">0</span><span class="c1">0</span><span class="c2">−1</span></span> · D(−θ)</div></div>
-        <div class="hstep" data-s="4"><div class="hl">Geometrisch zuerst <b>D(−θ)</b>, dann <b>S₀</b> (rechts nach links). Rechnen darf man in beliebiger Klammerung, das Produkt ist <b>assoziativ</b>. Also erst links:</div>
+          <div class="mat-row">S(θ) = D(θ) · <span class="mat"><span class="c1">1</span><span class="c2">0</span><span class="c1">0</span><span class="c2">−1</span></span> · D(θ)⁻¹</div><div class="det" style="margin-top:.8vh">mit <b>D(θ)⁻¹ = D(−θ)</b>: zurückdrehen heißt um −θ drehen</div></div>
+        <div class="hstep" data-s="4"><div class="hl">Geometrisch zuerst <b>D(θ)⁻¹</b>, dann <b>S₀</b> (rechts nach links). Rechnen darf man in beliebiger Klammerung, das Produkt ist <b>assoziativ</b>. Also erst links:</div>
           <div class="mat-row">D(θ) · S₀ = <span class="mat"><span class="c1">c</span><span class="c2">−s</span><span class="c1">s</span><span class="c2">c</span></span> · <span class="mat"><span class="c1">1</span><span class="c2">0</span><span class="c1">0</span><span class="c2">−1</span></span> = <span class="mat"><span class="c1">c</span><span class="c2">s</span><span class="c1">s</span><span class="c2">−c</span></span></div></div>
-        <div class="hstep" data-s="5"><div class="hl">Am Ende <b>D(θ)</b>: zurückdrehen. Rechnerisch fehlt noch der Faktor D(−θ):</div>
+        <div class="hstep" data-s="5"><div class="hl">Am Ende <b>D(θ)</b>: zurückdrehen. Rechnerisch fehlt noch der Faktor D(θ)⁻¹ = D(−θ):</div>
           <div class="mat-row"><span class="mat"><span class="c1">c</span><span class="c2">s</span><span class="c1">s</span><span class="c2">−c</span></span> · <span class="mat"><span class="c1">c</span><span class="c2">s</span><span class="c1">−s</span><span class="c2">c</span></span> = <span class="mat"><span class="c1">c² − s²</span><span class="c2">2sc</span><span class="c1">2sc</span><span class="c2">s² − c²</span></span></div></div>
         <div class="hstep" data-s="6"><div class="hl">Mit <b>c² − s² = cos 2θ</b> und <b>2sc = sin 2θ</b> (Additionstheoreme):</div>
           <div class="mat-row">S(θ) = <span class="mat"><span class="c1">cos 2θ</span><span class="c2">sin 2θ</span><span class="c1">sin 2θ</span><span class="c2">−cos 2θ</span></span></div></div>
@@ -773,70 +775,116 @@ onEnter['Grundidee'] = () => { const b = document.querySelector('#segBasis [data
 onEnter['Drehung'] = () => sweep([[rA, 0, +rA.value || 50]], drawRot);
 onEnter['Spiegelung'] = () => sweep([[rT, 90, +rT.value || 30]], drawRef);
 
-/* ---------- Folie Herleitung ---------- */
-const HS = { step: 1, max: 6 };
+/* ---------- Folie Herleitung (animiert) ---------- */
+const HS = { step: 1, max: 6, a: 0, b: 0, t: 0, fin: 0 };
 const HA = rad(35), HT = rad(30);
+let hRaf = null;
+const easeIO = k => k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+const clamp01 = v => Math.max(0, Math.min(1, v));
+function hTarget(st) { return { a: st >= 1 ? HA : 0, b: st >= 2 ? HA : 0, t: st <= 3 ? 0 : st === 4 ? 2 : 3, fin: st === 6 ? 1 : 0 }; }
+function hGo(st, from) {
+  HS.step = st;
+  if (from) Object.assign(HS, from);
+  const T = hTarget(st), S0 = { a: HS.a, b: HS.b, t: HS.t, fin: HS.fin };
+  const dist = Math.max(Math.abs(T.a - S0.a) / HA, Math.abs(T.b - S0.b) / HA, Math.abs(T.t - S0.t), Math.abs(T.fin - S0.fin));
+  const dur = reduce ? 0 : Math.max(500, dist * 1300);
+  cancelAnimationFrame(hRaf);
+  hPanels();
+  const t0 = performance.now();
+  const tick = now => {
+    const k = dur ? easeIO(Math.min(1, (now - t0) / dur)) : 1;
+    ['a', 'b', 't', 'fin'].forEach(key => HS[key] = S0[key] + (T[key] - S0[key]) * k);
+    drawH();
+    if (k < 1) hRaf = requestAnimationFrame(tick);
+  };
+  hRaf = requestAnimationFrame(tick);
+}
 function hKey(e) {
   if (!slides[cur] || slides[cur].dataset.title !== 'Herleitung') return false;
-  if (['ArrowRight', 'PageDown', ' '].includes(e.key) && HS.step < HS.max) { e.preventDefault(); HS.step++; drawH(); return true; }
-  if (['ArrowLeft', 'PageUp'].includes(e.key) && HS.step > 1) { e.preventDefault(); HS.step--; drawH(); return true; }
+  if (['ArrowRight', 'PageDown', ' '].includes(e.key) && HS.step < HS.max) { e.preventDefault(); hGo(HS.step + 1); return true; }
+  if (['ArrowLeft', 'PageUp'].includes(e.key) && HS.step > 1) { e.preventDefault(); hGo(HS.step - 1); return true; }
   return false;
 }
-const lab = (x, y, t, c, anchor = 'middle', size = 13) => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" fill="${c}" font-family="JetBrains Mono, monospace" font-size="${size}" text-anchor="${anchor}">${t}</text>`;
-const dash = (a, b, c, w = 1.2) => `<line x1="${X(a)}" y1="${Y(a)}" x2="${X(b)}" y2="${Y(b)}" stroke="${c}" stroke-width="${w}" stroke-dasharray="4 5"/>`;
-function drawH() {
-  const st = HS.step, R = 3;
-  let g = defs('h') + axes('h');
-  if (st <= 2) {
-    g += `<circle r="${R * SC}" fill="none" stroke="${C.dim}" stroke-dasharray="3 7"/>`;
-    const p1 = [R * Math.cos(HA), R * Math.sin(HA)];
-    const ar = 38; g += `<path d="M ${ar} 0 A ${ar} ${ar} 0 0 0 ${(ar * Math.cos(HA)).toFixed(1)} ${(-ar * Math.sin(HA)).toFixed(1)}" fill="none" stroke="${C.lime}" stroke-width="1.5"/>` + lab(56 * Math.cos(HA / 2), -56 * Math.sin(HA / 2) + 5, 'α', C.lime, 'middle', 16);
-    g += dash(p1, [p1[0], 0], C.lime) + dash(p1, [0, p1[1]], C.lime);
-    g += lab(p1[0] * SC / 2, 20, 'cos α', C.lime) + lab(-8, -p1[1] * SC + 4, 'sin α', C.lime, 'end');
-    g += `<g class="glow-l">` + arrow('h', p1, 'lime', 3.5, '') + `</g>` + lab(p1[0] * SC + 14, -p1[1] * SC - 8, 'D·e₁', C.lime, 'start');
-    g += arrow('h', [R, 0], 'mute', 1.2, '') + lab(R * SC - 4, 20, 'e₁', C.mute);
-    if (st === 2) {
-      const p2 = [-R * Math.sin(HA), R * Math.cos(HA)];
-      g += dash(p2, [p2[0], 0], C.blue) + dash(p2, [0, p2[1]], C.blue);
-      g += lab(p2[0] * SC / 2, 20, '−sin α', C.blue) + lab(8, -p2[1] * SC + 4, 'cos α', C.blue, 'start');
-      g += arrow('h', [0, R], 'mute', 1.2, '') + lab(14, -R * SC + 4, 'e₂', C.mute, 'start');
-      g += `<g class="glow-b">` + arrow('h', p2, 'blue', 3.5, '') + `</g>` + lab(p2[0] * SC - 10, -p2[1] * SC - 8, 'D·e₂', C.blue, 'end');
-      const q = 14, u = [Math.cos(HA), Math.sin(HA)], v = [-Math.sin(HA), Math.cos(HA)];
-      g += `<path d="M ${(q * u[0]).toFixed(1)} ${(-q * u[1]).toFixed(1)} L ${(q * (u[0] + v[0])).toFixed(1)} ${(-q * (u[1] + v[1])).toFixed(1)} L ${(q * v[0]).toFixed(1)} ${(-q * v[1]).toFixed(1)}" fill="none" stroke="${C.ink}" stroke-width="1"/>`;
-    }
-  } else {
-    const T1 = F.map(p => ap(D(-HT), p)), T2 = T1.map(p => [p[0], -p[1]]), T3 = T2.map(p => ap(D(HT), p));
-    const cap = { 3: 'Ausgangslage: Achse unter θ = 30°', 4: 'Schritt ①② · um −θ drehen, an x-Achse spiegeln', 5: 'Schritt ③ · um θ zurückdrehen', 6: 'Ergebnis: S(θ) · Dreieck' }[st];
-    if (st === 3) {
-      g += axisLine(HT, C.blue, '10 8', 2.2) + lab(3.6 * Math.cos(HT) * SC, -3.6 * Math.sin(HT) * SC - 10, 'Achse θ', C.blue);
-      g += `<g class="glow-l">` + poly(F, { stroke: C.lime, w: 2.2, fill: C.lime, fo: .14 }) + verts(F, C.lime, '') + `</g>`;
-    } else if (st === 4) {
-      g += axisLine(HT, C.blue, '4 8', 1, .4) + axisLine(0, C.blue, '10 8', 2.2);
-      g += poly(F, { stroke: C.dim, w: 1.2, dash: '5 6' }) + verts(F, C.dim, '', true);
-      g += poly(T1, { stroke: C.lime, w: 1.6, fill: C.lime, fo: .08 }) + verts(T1, C.lime, '', true);
-      g += `<g class="glow-w">` + poly(T2, { stroke: C.ink, w: 2.2, fill: C.ink, fo: .1 }) + verts(T2, C.ink, '*') + `</g>`;
-      g += lab(-200, -196, '① D(−θ)  ② S₀', C.mute, 'start', 12);
-    } else {
-      g += axisLine(HT, C.blue, '10 8', 2.2);
-      g += poly(F, { stroke: C.lime, w: 1.4, fill: C.lime, fo: .06 }) + verts(F, C.lime, '', st === 5);
-      if (st === 5) g += poly(T2, { stroke: C.dim, w: 1.2, dash: '5 6' }) + verts(T2, C.dim, '', true);
-      g += `<g class="glow-b">` + poly(T3, { stroke: C.blue, w: 2.4, fill: C.blue, fo: .2 }) + verts(T3, C.blue, '′') + `</g>`;
-      if (st === 6) { [0, 1, 2].forEach(i => g += dash(F[i], T3[i], C.mute, .8)); }
-      g += lab(-200, -196, st === 5 ? '③ D(θ): zurückdrehen' : 'gleiches Ergebnis wie direkt gespiegelt', C.mute, 'start', 12);
-    }
-    g += lab(-200, 205, cap, C.ink, 'start', 12);
-  }
-  g += origin();
-  document.getElementById('svgH').innerHTML = g;
+const lab = (x, y, t, c, anchor = 'middle', size = 13, op = 1) => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" fill="${c}" opacity="${op}" font-family="JetBrains Mono, monospace" font-size="${size}" text-anchor="${anchor}">${t}</text>`;
+const dash = (a, b, c, w = 1.2, op = 1) => `<line x1="${X(a)}" y1="${Y(a)}" x2="${X(b)}" y2="${Y(b)}" stroke="${c}" stroke-width="${w}" stroke-dasharray="4 5" opacity="${op}"/>`;
+const pt = (r, ang) => [r * Math.cos(ang), r * Math.sin(ang)];
+function arcPath(rpx, a0, a1) {
+  const p0 = [rpx * Math.cos(a0), -rpx * Math.sin(a0)], p1 = [rpx * Math.cos(a1), -rpx * Math.sin(a1)];
+  const large = Math.abs(a1 - a0) > Math.PI ? 1 : 0, sweep = a1 > a0 ? 0 : 1;
+  return `M ${p0[0].toFixed(1)} ${p0[1].toFixed(1)} A ${rpx} ${rpx} 0 ${large} ${sweep} ${p1[0].toFixed(1)} ${p1[1].toFixed(1)}`;
+}
+function wedge(rpx, a0, a1, col, op) {
+  if (Math.abs(a1 - a0) < .005) return '';
+  return `<path d="M 0 0 L ${(rpx * Math.cos(a0)).toFixed(1)} ${(-rpx * Math.sin(a0)).toFixed(1)} ${arcPath(rpx, a0, a1).replace(/^M [^A]+/, '')} Z" fill="${col}" fill-opacity="${op}"/>`;
+}
+function hPanels() {
+  const st = HS.step;
   document.querySelectorAll('.hpanel').forEach(pn => pn.classList.toggle('on', st >= +pn.dataset.from && st <= +pn.dataset.to));
   document.querySelectorAll('.hstep').forEach(el => { const k = +el.dataset.s; el.classList.toggle('cur', k === st); el.classList.toggle('past', k < st); });
   document.getElementById('hCount').textContent = 'Schritt ' + st + ' / ' + HS.max;
   document.getElementById('hBar').style.width = (st / HS.max * 100) + '%';
 }
-document.getElementById('hNext').onclick = () => { if (HS.step < HS.max) { HS.step++; drawH(); } else go(cur + 1); };
-document.getElementById('hPrev').onclick = () => { if (HS.step > 1) { HS.step--; drawH(); } else go(cur - 1); };
-onEnter['Herleitung'] = dir => { HS.step = dir < 0 ? HS.max : 1; drawH(); };
-drawH();
+function drawH() {
+  const st = HS.step, R = 3;
+  let g = defs('h') + axes('h');
+  if (st <= 2) {
+    const a = HS.a, b = HS.b;
+    g += `<circle r="${R * SC}" fill="none" stroke="${C.dim}" stroke-dasharray="3 7"/>`;
+    g += wedge(R * SC, 0, a, C.lime, .07) + wedge(R * SC, Math.PI / 2, Math.PI / 2 + b, C.blue, .08);
+    if (a > .02) g += `<path d="${arcPath(40, 0, a)}" fill="none" stroke="${C.lime}" stroke-width="1.6"/>` + lab(58 * Math.cos(a / 2), -58 * Math.sin(a / 2) + 5, 'α', C.lime, 'middle', 17);
+    const p1 = pt(R, a), o1 = clamp01((a / HA - .55) / .45);
+    g += arrow('h', [R, 0], 'mute', 1.2, '') + lab(R * SC - 4, 20, 'e₁', C.mute);
+    g += `<g opacity="${o1.toFixed(2)}">` + dash(p1, [p1[0], 0], C.lime) + dash(p1, [0, p1[1]], C.lime) + lab(p1[0] * SC / 2, 20, 'cos α', C.lime) + lab(-8, -p1[1] * SC + 4, 'sin α', C.lime, 'end') + `</g>`;
+    g += `<g class="glow-l">` + arrow('h', p1, 'lime', 3.5, '') + `</g>` + `<circle cx="${X(p1)}" cy="${Y(p1)}" r="7" fill="none" stroke="${C.lime}" opacity=".5"/>` + lab(p1[0] * SC + 14, -p1[1] * SC - 8, 'D·e₁', C.lime, 'start');
+    if (st === 2 || b > .01) {
+      const p2 = pt(R, Math.PI / 2 + b), o2 = clamp01((b / HA - .55) / .45);
+      g += arrow('h', [0, R], 'mute', 1.2, '') + lab(14, -R * SC + 4, 'e₂', C.mute, 'start');
+      if (b > .02) g += `<path d="${arcPath(32, Math.PI / 2, Math.PI / 2 + b)}" fill="none" stroke="${C.blue}" stroke-width="1.6"/>`;
+      g += `<g opacity="${o2.toFixed(2)}">` + dash(p2, [p2[0], 0], C.blue) + dash(p2, [0, p2[1]], C.blue) + lab(p2[0] * SC / 2, 20, '−sin α', C.blue) + lab(8, -p2[1] * SC + 4, 'cos α', C.blue, 'start') + `</g>`;
+      g += `<g class="glow-b">` + arrow('h', p2, 'blue', 3.5, '') + `</g>` + `<circle cx="${X(p2)}" cy="${Y(p2)}" r="7" fill="none" stroke="${C.blue}" opacity=".5"/>` + lab(p2[0] * SC - 10, -p2[1] * SC - 8, 'D·e₂', C.blue, 'end');
+      const q = 14, u = pt(1, a), v = pt(1, Math.PI / 2 + b);
+      g += `<path d="M ${(q * u[0]).toFixed(1)} ${(-q * u[1]).toFixed(1)} L ${(q * (u[0] + v[0])).toFixed(1)} ${(-q * (u[1] + v[1])).toFixed(1)} L ${(q * v[0]).toFixed(1)} ${(-q * v[1]).toFixed(1)}" fill="none" stroke="${C.ink}" stroke-width="1" opacity="${o2.toFixed(2)}"/>`;
+    }
+    g += lab(-200, 205, st === 1 ? 'Schritt 1 · e₁ dreht sich um α' : 'Schritt 2 · e₂ dreht sich mit, bleibt senkrecht', C.ink, 'start', 12);
+  } else {
+    const t = HS.t;
+    let M, phi, col, phase;
+    if (t <= 1) { M = D(-HT * t); phi = HT * (1 - t); col = C.lime; phase = t > 0 && t < 1 ? 1 : 0; }
+    else if (t <= 2) { const k = 1 - 2 * (t - 1); M = mul([[1, 0], [0, k]], D(-HT)); phi = 0; col = t < 1.5 ? C.lime : C.ink; phase = 2; }
+    else { const u = t - 2; M = mul(D(HT * u), mul([[1, 0], [0, -1]], D(-HT))); phi = HT * u; col = C.blue; phase = u < 1 ? 3 : 4; }
+    const T1 = F.map(p => ap(D(-HT), p)), T2 = T1.map(p => [p[0], -p[1]]), Tc = F.map(p => ap(M, p));
+    if (t > .01) g += axisLine(HT, C.blue, '3 8', 1);
+    g += axisLine(phi, C.blue, '10 8', 2.4);
+    if (t > 1 && t < 2) { const fl = Math.sin(Math.PI * (t - 1)); g += `<line x1="-210" x2="210" stroke="${C.white}" stroke-width="${(2 + 6 * fl).toFixed(1)}" opacity="${(.15 + .5 * fl).toFixed(2)}" class="glow-w"/>`; [0, 1, 2].forEach(i => g += dash(T1[i], [T1[i][0], -T1[i][1]], C.mute, .8, .8)); }
+    if (t > .01) g += poly(F, { stroke: C.dim, w: 1.2, dash: '5 6' }) + verts(F, C.dim, '', true);
+    const gh = 1 - HS.fin;
+    if (t > 1.02 && gh > .05) g += `<g opacity="${gh.toFixed(2)}">` + poly(T1, { stroke: C.lime, w: 1, dash: '4 6' }) + `</g>`;
+    if (t > 2.02 && gh > .05) g += `<g opacity="${gh.toFixed(2)}">` + poly(T2, { stroke: C.ink, w: 1, dash: '4 6' }) + `</g>`;
+    if (phase === 1) g += `<path d="${arcPath(150, HT, phi)}" fill="none" stroke="${C.lime}" stroke-width="2" marker-end="url(#h-lime)"/>`;
+    if (phase === 3) g += `<path d="${arcPath(150, 0, phi)}" fill="none" stroke="${C.blue}" stroke-width="2" marker-end="url(#h-blue)"/>`;
+    const gl = col === C.lime ? 'glow-l' : col === C.blue ? 'glow-b' : 'glow-w';
+    const mark = t < 1.5 ? '' : t < 2.5 ? '*' : '′';
+    g += `<g class="${gl}">` + poly(Tc, { stroke: col, w: 2.4, fill: col, fo: .16 }) + verts(Tc, col, mark) + `</g>`;
+    if (HS.fin > .01) { const fo = HS.fin; [0, 1, 2].forEach(i => g += dash(F[i], Tc[i], C.white, 1, fo * .7)); g += lab(0, 160, '= direkt an der Achse gespiegelt', C.white, 'middle', 13, fo); }
+    // Phasenleiste
+    const pills = [['①', 'D(θ)⁻¹', C.lime], ['②', 'S₀', C.ink], ['③', 'D(θ)', C.blue]];
+    pills.forEach(([n, l, c], i) => {
+      const x = -170 + i * 120, done = t >= i + 1 - .001, active = t > i + .001 && t < i + 1 - .001;
+      const fill = active ? c : 'none', fo = active ? .95 : 0, so = done || active ? 1 : .35;
+      g += `<rect x="${x}" y="178" width="104" height="28" rx="14" fill="${fill}" fill-opacity="${fo}" stroke="${c}" stroke-opacity="${so}"/>`;
+      g += lab(x + 52, 196, `${n} ${l}${done ? ' ✓' : ''}`, active ? '#0b0b0a' : c, 'middle', 12, so);
+      if (i < 2) g += `<line x1="${x + 106}" y1="192" x2="${x + 118}" y2="192" stroke="${C.dim}"/>`;
+    });
+    const cap = { 3: 'Ausgangslage · θ = 30°', 4: 'drehen, dann spiegeln', 5: 'zurückdrehen', 6: 'fertig' }[st];
+    g += lab(-200, -196, cap, C.mute, 'start', 12);
+  }
+  g += origin();
+  document.getElementById('svgH').innerHTML = g;
+}
+document.getElementById('hNext').onclick = () => { if (HS.step < HS.max) hGo(HS.step + 1); else go(cur + 1); };
+document.getElementById('hPrev').onclick = () => { if (HS.step > 1) hGo(HS.step - 1); else go(cur - 1); };
+onEnter['Herleitung'] = dir => { if (dir < 0) { HS.step = HS.max; Object.assign(HS, hTarget(HS.max)); hPanels(); drawH(); } else hGo(1, { a: 0, b: 0, t: 0, fin: 0 }); };
+HS.step = 1; Object.assign(HS, hTarget(1)); hPanels(); drawH();
 onEnter['Verkettung'] = () => sweep([[cA, 0, +cA.value || 40]], drawComp);
 onEnter['Ausblick R³'] = () => { const y0 = yaw; sweep([[a3, 0, +a3.value || 60]], () => { draw3d(); }, 1800); };
 { const h = onEnter[slides[cur].dataset.title]; if (h) setTimeout(h, 400); }
