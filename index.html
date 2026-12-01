@@ -153,10 +153,14 @@
 
   /* Quellen */
   .src { border-top:1px solid var(--line); }
-  .src div { display:grid; grid-template-columns:60px 1fr; padding:2.2vh 0; border-bottom:1px solid var(--line); font-size:clamp(15px, 1.4vw, 20px); }
+  .src > div { display:grid; grid-template-columns:60px 1fr; padding:2.2vh 0; border-bottom:1px solid var(--line); font-size:clamp(15px, 1.4vw, 20px); }
   .src span { font-family:var(--mono); color:var(--lime); font-size:13px; padding-top:3px; }
   .src small { display:block; color:var(--mute); font-size:13px; margin-top:4px; font-family:var(--mono); }
 
+  .src.compact { display:grid; grid-template-columns:1fr 1fr; column-gap:3vw; }
+  .src.compact > div { padding:1.5vh 0; font-size:clamp(13px, 1.1vw, 16px); grid-template-columns:44px 1fr; }
+  .src a { color:inherit; text-decoration:none; border-bottom:1px solid var(--dim); }
+  .src a:hover { color:var(--lime); border-color:var(--lime); }
   /* UI */
   .progress { position:fixed; left:0; top:0; height:2px; background:var(--lime); transition:width .5s cubic-bezier(.2,.7,.2,1); z-index:10; }
   .hud { position:fixed; left:7vw; right:3vw; bottom:3.5vh; display:flex; align-items:center; justify-content:space-between; z-index:10; font-family:var(--mono); font-size:12px; color:var(--mute); }
@@ -176,7 +180,7 @@
     html, body { overflow:auto; }
     .slide { position:relative; opacity:1; transform:none; pointer-events:auto; display:none; min-height:100vh; padding-bottom:16vh; }
     .slide.active { display:flex; }
-    .grid2, .quotes, .facts { grid-template-columns:1fr; }
+    .grid2, .quotes, .facts, .src.compact { grid-template-columns:1fr; }
     .wheel { opacity:.25; }
     svg.plot { max-height:46vh; }
     .hud .title { display:none; }
@@ -418,12 +422,18 @@
 <!-- 9 Quellen -->
 <section class="slide" data-title="Quellen">
   <div class="kicker rise">Quellen</div>
-  <h2 class="rise">Woher das <em>Wissen</em> kommt.</h2>
-  <div class="src rise">
-    <div><span>[1]</span><div>3Blue1Brown: „Matrix multiplication as composition“, Essence of Linear Algebra, Kapitel 4<small>3blue1brown.com/lessons/matrix-multiplication · abgerufen am 21.11.2026</small></div></div>
-    <div><span>[2]</span><div>Studyflix: „Drehmatrix“<small>studyflix.de/mathematik/drehmatrix-3814 · abgerufen am 21.11.2026</small></div></div>
+  <h2 class="rise" style="margin-bottom:2.5vh">Woher das <em>Wissen</em> kommt.</h2>
+  <div class="src compact rise">
+    <div><span>[1]</span><div>3Blue1Brown: „Linear transformations and matrices“, Essence of Linear Algebra, Kap. 3<small><a href="https://3blue1brown.com/lessons/linear-transformations" target="_blank" rel="noopener">3blue1brown.com/lessons/linear-transformations</a> · abgerufen am 01.12.2026</small></div></div>
+    <div><span>[2]</span><div>3Blue1Brown: „Matrix multiplication as composition“, Essence of Linear Algebra, Kap. 4<small><a href="https://3blue1brown.com/lessons/matrix-multiplication" target="_blank" rel="noopener">3blue1brown.com/lessons/matrix-multiplication</a> · abgerufen am 21.11.2026</small></div></div>
+    <div><span>[3]</span><div>3Blue1Brown: „Three-dimensional linear transformations“, Essence of Linear Algebra, Kap. 5<small><a href="https://3blue1brown.com/lessons/3d-transformations" target="_blank" rel="noopener">3blue1brown.com/lessons/3d-transformations</a> · abgerufen am 01.12.2026</small></div></div>
+    <div><span>[4]</span><div>3Blue1Brown: „The determinant“, Essence of Linear Algebra, Kap. 6<small><a href="https://3blue1brown.com/lessons/determinant" target="_blank" rel="noopener">3blue1brown.com/lessons/determinant</a> · abgerufen am 01.12.2026</small></div></div>
+    <div><span>[5]</span><div>Studyflix: „Drehmatrix“<small><a href="https://studyflix.de/mathematik/drehmatrix-3814" target="_blank" rel="noopener">studyflix.de/mathematik/drehmatrix-3814</a> · abgerufen am 21.11.2026</small></div></div>
+    <div><span>[6]</span><div>Serlo: „Beispiel: Punkt an Ursprungsgerade spiegeln“<small><a href="https://de.serlo.org/mathe/45442/44693" target="_blank" rel="noopener">de.serlo.org/mathe/45442/44693</a> · abgerufen am 01.12.2026</small></div></div>
+    <div><span>[7]</span><div>GeoGebra: „Spiegelung an Gerade R²“<small><a href="https://mat.geogebra.org/material/show/id/y9xhyysv" target="_blank" rel="noopener">mat.geogebra.org/material/show/id/y9xhyysv</a> · abgerufen am 01.12.2026</small></div></div>
+    <div><span>[8]</span><div>GeoGebra: „Spiegelung an Ebene“<small><a href="https://mat.geogebra.org/m/X72x6VFP" target="_blank" rel="noopener">mat.geogebra.org/m/X72x6VFP</a> · abgerufen am 01.12.2026</small></div></div>
   </div>
-  <p class="rise" style="margin-top:5vh">Danke für die Aufmerksamkeit.</p>
+  <p class="rise" style="margin-top:3vh">Danke für die Aufmerksamkeit.</p>
 </section>
 
 <div class="hud">
