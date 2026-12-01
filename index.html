@@ -22,9 +22,22 @@
     background-size:64px 64px; opacity:.18; mask-image:radial-gradient(ellipse at center, #000 30%, transparent 80%); }
 
   .slide { position:absolute; inset:0; padding:7vh 7vw 12vh; display:flex; flex-direction:column;
-    opacity:0; transform:translateX(40px); pointer-events:none; transition:opacity .6s ease, transform .6s cubic-bezier(.2,.7,.2,1); }
-  .slide.active { opacity:1; transform:none; pointer-events:auto; }
-  .slide.before { transform:translateX(-40px); }
+    opacity:0; transform:translateX(40px) scale(.985); filter:blur(8px); pointer-events:none; transition:opacity .7s ease, transform .8s cubic-bezier(.2,.7,.2,1), filter .7s ease; }
+  .slide[data-num]::before { content:attr(data-num); position:absolute; right:3vw; top:-2vh; font-family:var(--serif); font-size:clamp(180px, 30vw, 440px); line-height:1; color:transparent;
+    -webkit-text-stroke:1px rgba(255,255,255,.055); pointer-events:none; user-select:none; transition:transform 1.4s cubic-bezier(.2,.7,.2,1); transform:translateY(30px); }
+  .slide.active[data-num]::before { transform:none; }
+  body::after { content:''; position:fixed; inset:-50%; pointer-events:none; z-index:20; opacity:.06; mix-blend-mode:overlay;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+    animation:grain 1.2s steps(6) infinite; }
+  @keyframes grain { 0%{transform:translate(0,0)} 20%{transform:translate(-3%,2%)} 40%{transform:translate(2%,-3%)} 60%{transform:translate(-2%,-1%)} 80%{transform:translate(3%,3%)} 100%{transform:translate(0,0)} }
+  .stage::after { content:''; position:absolute; inset:0; border-radius:inherit; pointer-events:none; opacity:0; transition:opacity .4s;
+    background:radial-gradient(420px circle at var(--mx, 50%) var(--my, 50%), rgba(255,255,255,.07), transparent 60%); }
+  .stage:hover::after { opacity:1; }
+  .stage:has(svg.plot)::before { content:''; position:absolute; inset:-1px; border-radius:inherit; padding:1px; pointer-events:none;
+    background:linear-gradient(140deg, rgba(215,255,58,.35), transparent 30%, transparent 70%, rgba(91,116,255,.45));
+    -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite:xor; mask-composite:exclude; }
+  .slide.active { opacity:1; transform:none; filter:none; pointer-events:auto; }
+  .slide.before { transform:translateX(-40px) scale(.985); }
   .slide.active .rise { animation:rise .8s cubic-bezier(.2,.7,.2,1) both; }
   .slide.active .rise:nth-child(2){animation-delay:.08s} .slide.active .rise:nth-child(3){animation-delay:.16s}
   .slide.active .rise:nth-child(4){animation-delay:.24s} .slide.active .rise:nth-child(5){animation-delay:.32s}
@@ -34,7 +47,12 @@
   .kicker::after { content:''; height:1px; width:60px; background:var(--lime); opacity:.5; }
   h1, h2 { font-family:var(--serif); font-weight:400; margin:0; letter-spacing:-.01em; }
   h2 { font-size:clamp(34px, 4.6vw, 68px); line-height:1; margin:2vh 0 3.5vh; }
-  h2 em, h1 em { color:var(--lime); background:linear-gradient(100deg, #d7ff3a 0%, #efffa8 55%, #d7ff3a 100%); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; padding-right:.06em; }
+  h2 em, h1 em { color:var(--lime); }
+  .w { display:inline-block; overflow:hidden; vertical-align:bottom; padding:0 .02em .12em; margin-bottom:-.12em; }
+  .w > span { display:inline-block; transform:translateY(110%) rotate(4deg); transform-origin:0 100%; transition:transform 1s cubic-bezier(.16,.84,.24,1); transition-delay:calc(var(--i) * 55ms + 120ms); }
+  .slide.active .w > span { transform:none; }
+  em .w > span { background:linear-gradient(100deg, #d7ff3a 0%, #f3ffbd 50%, #d7ff3a 100%); background-size:200% 100%; -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; padding-right:.05em; animation:sheen 6s ease-in-out infinite; }
+  @keyframes sheen { 0%,100% { background-position:0% 0; } 50% { background-position:100% 0; } }
   p { font-size:clamp(15px, 1.35vw, 19px); color:var(--mute); line-height:1.55; margin:0 0 1.6vh; max-width:52ch; }
   p strong { color:var(--ink); font-weight:500; }
 
@@ -91,17 +109,24 @@
 
   /* Cover */
   .cover { justify-content:center; }
-  .cover h1 { font-size:clamp(56px, 9.5vw, 148px); line-height:.9; position:relative; z-index:2; }
-  .mirror { font-family:var(--serif); font-size:clamp(56px, 9.5vw, 148px); line-height:.9; transform:scaleY(-1); color:var(--ink); opacity:.22;
+  .cover h1 { font-size:clamp(52px, 8.2vw, 132px); line-height:.9; position:relative; z-index:2; }
+  .mirror { font-family:var(--serif); font-size:clamp(52px, 8.2vw, 132px); line-height:.9; transform:scaleY(-1); color:var(--ink); opacity:.22;
     -webkit-mask-image:linear-gradient(to top, #000 0%, transparent 55%); mask-image:linear-gradient(to top, #000 0%, transparent 55%); margin-top:.04em; user-select:none; }
   .waterline { height:1px; background:linear-gradient(90deg, var(--lime), transparent 70%); width:62%; margin-top:.6vh; }
   .cover-meta { display:flex; gap:4vw; margin-top:4vh; font-family:var(--mono); font-size:13px; color:var(--mute); flex-wrap:wrap; }
   .cover-meta span b { display:block; color:var(--ink); font-weight:400; margin-top:4px; font-family:var(--sans); font-size:15px; }
-  .wheel { position:absolute; right:5vw; top:62%; width:min(30vw, 50vh); aspect-ratio:1; transform:translateY(-50%); z-index:1; }
+  .wheel { position:absolute; right:-1vw; top:55%; width:min(33vw, 62vh); aspect-ratio:1; transform:translateY(-50%); z-index:1; overflow:visible; }
+  .cover h1, .cover .kicker, .cover-meta, .mirror, .waterline { position:relative; z-index:2; }
+  .cover .waterline { animation:wl 2.2s cubic-bezier(.2,.7,.2,1) both .4s; transform-origin:0 50%; }
+  @keyframes wl { from { transform:scaleX(0); } to { transform:none; } }
 
   /* Thema */
   .quotes { display:grid; grid-template-columns:1fr 1fr; gap:3vw; margin-top:1vh; }
-  .quote { font-family:var(--serif); font-size:clamp(26px, 2.8vw, 42px); line-height:1.1; }
+  .quote { font-family:var(--serif); font-size:clamp(24px, 2.5vw, 38px); line-height:1.1; padding:3vh 2vw; border-radius:22px; border:1px solid rgba(255,255,255,.07);
+    background:linear-gradient(180deg, rgba(255,255,255,.035), rgba(255,255,255,.01)); position:relative; overflow:hidden; }
+  .quote svg { display:block; height:clamp(70px, 11vh, 120px); width:auto; margin-bottom:2.4vh; overflow:visible; }
+  .q1::after, .q2::after { content:''; position:absolute; width:260px; height:260px; border-radius:50%; filter:blur(60px); right:-80px; top:-80px; opacity:.22; pointer-events:none; }
+  .q1::after { background:var(--blue); } .q2::after { background:var(--lime); opacity:.12; }
   .quote small { display:block; font-family:var(--mono); font-size:12px; letter-spacing:.15em; text-transform:uppercase; margin-top:2vh; }
   .q1 small { color:var(--blue); } .q2 small { color:var(--lime); }
   .question { margin-top:auto; padding-top:4vh; border-top:1px solid var(--line); display:flex; gap:2vw; align-items:baseline; }
@@ -111,6 +136,8 @@
   /* Analogie */
   .compare { display:grid; grid-template-columns:1fr auto 1fr; gap:0; border-top:1px solid var(--line); }
   .compare > div { padding:2.1vh 1vw; border-bottom:1px solid var(--line); font-family:var(--mono); font-size:clamp(14px, 1.3vw, 19px); }
+  .slide.active .compare > div { animation:rise .7s cubic-bezier(.2,.7,.2,1) both; animation-delay:calc(var(--i, 0) * 45ms + .25s); }
+  .compare .r { text-shadow:0 0 18px rgba(215,255,58,.25); }
   .compare .h { font-family:var(--mono); font-size:11px; letter-spacing:.2em; text-transform:uppercase; color:var(--mute); }
   .compare .mid { color:var(--dim); text-align:center; }
   .compare .l { color:var(--ink); } .compare .r { color:var(--lime); }
@@ -118,9 +145,11 @@
 
   /* Schluss */
   .big3 { position:absolute; right:5vw; bottom:6vh; font-family:var(--serif); font-size:clamp(160px, 30vw, 420px); line-height:.8; color:transparent; -webkit-text-stroke:1px var(--dim); user-select:none; }
-  .facts { display:grid; grid-template-columns:repeat(3, 1fr); gap:2vw; margin-top:2vh; max-width:900px; position:relative; z-index:2; }
-  .fact .n { font-family:var(--serif); font-size:clamp(40px, 4.5vw, 70px); color:var(--lime); line-height:1; }
-  .fact p { font-size:14px; margin-top:1vh; }
+  .facts { display:grid; grid-template-columns:repeat(3, 1fr); gap:1.4vw; margin-top:1vh; max-width:1000px; position:relative; z-index:2; }
+  .fact { border-radius:20px; border:1px solid rgba(255,255,255,.07); background:linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.01)); padding:2.4vh 1.6vw; }
+  .fact svg { display:block; width:100%; height:clamp(70px, 12vh, 120px); margin-bottom:1.4vh; overflow:visible; }
+  .fact .n { font-family:var(--serif); font-size:clamp(34px, 3.6vw, 58px); color:var(--lime); line-height:1; }
+  .fact p { font-size:14px; margin:1vh 0 0; }
 
   /* Quellen */
   .src { border-top:1px solid var(--line); }
@@ -137,6 +166,10 @@
   .hud button:hover { border-color:var(--mute); }
   .hud button:focus-visible { outline:2px solid var(--lime); outline-offset:2px; }
   .hud .count { min-width:64px; text-align:center; }
+  .dots { display:flex; gap:6px; align-items:center; margin-right:14px; }
+  .dots button { width:6px !important; height:6px !important; padding:0; border-radius:3px !important; border:0 !important; background:var(--dim) !important; transition:width .4s cubic-bezier(.2,.7,.2,1), background .3s; }
+  .dots button.on { width:26px !important; background:var(--lime) !important; box-shadow:0 0 12px rgba(215,255,58,.6); }
+  .hud .nav > button { backdrop-filter:blur(8px); background:rgba(21,21,19,.7); }
   .hud .count b { color:var(--ink); font-weight:400; }
 
   @media (max-width: 860px) {
@@ -147,9 +180,12 @@
     .wheel { opacity:.25; }
     svg.plot { max-height:46vh; }
     .hud .title { display:none; }
+    .dots { display:none; }
+    .slide[data-num]::before { display:none; }
   }
   @media (prefers-reduced-motion: reduce) {
-    .slide, .slide.active .rise, .progress { animation:none !important; transition:none !important; }
+    .slide, .slide.active .rise, .progress, .w > span, body::after, .slide.active .compare > div { animation:none !important; transition:none !important; }
+    .w > span { transform:none; } .slide { filter:none; }
   }
 </style>
 </head>
@@ -159,20 +195,28 @@
 
 <!-- 1 Cover -->
 <section class="slide cover" data-title="Titel">
-  <svg class="wheel" viewBox="-200 -200 400 400" aria-hidden="true">
-    <circle r="190" fill="none" stroke="#2a2a27"/>
-    <g class="spin">
-      <circle r="150" fill="none" stroke="#d7ff3a" stroke-width="1.2"/>
-      <circle r="150" fill="none" stroke="#d7ff3a" stroke-width="6" stroke-dasharray="2 44" opacity=".6"/>
-      <g stroke="#4b4a45" stroke-width="1">
-        <line x1="-150" x2="150"/><line y1="-150" y2="150"/>
-        <line x1="-106" y1="-106" x2="106" y2="106"/><line x1="-106" y1="106" x2="106" y2="-106"/>
-      </g>
-      <circle cx="0" cy="-150" r="9" fill="#5b74ff"/><line x1="0" y1="0" x2="0" y2="-150" stroke="#5b74ff" stroke-width="2"/>
-      <animateTransform attributeName="transform" type="rotate" from="0 0 0" to="360 0 0" dur="24s" repeatCount="indefinite"/>
-    </g>
-    <circle r="7" fill="#d7ff3a"/>
-    <circle r="16" fill="none" stroke="#d7ff3a" stroke-width="1"/>
+  <svg class="wheel" viewBox="-230 -230 460 460" aria-hidden="true">
+    <defs>
+      <radialGradient id="hg" r=".5"><stop offset="0" stop-color="#5b74ff" stop-opacity=".22"/><stop offset="1" stop-color="#5b74ff" stop-opacity="0"/></radialGradient>
+    </defs>
+    <circle r="225" fill="url(#hg)"/>
+    <g><circle r="205" fill="none" stroke="#2a2a27"/><g id="ticks" stroke="#4b4a45"></g>
+      <animateTransform attributeName="transform" type="rotate" from="0 0 0" to="-360 0 0" dur="120s" repeatCount="indefinite"/></g>
+    <g class="glow-l"><circle r="160" fill="none" stroke="#d7ff3a" stroke-width="1.2"/><circle r="160" fill="none" stroke="#d7ff3a" stroke-width="7" stroke-dasharray="1.5 40.4" opacity=".7"/>
+      <animateTransform attributeName="transform" type="rotate" from="0 0 0" to="360 0 0" dur="30s" repeatCount="indefinite"/></g>
+    <g><circle r="112" fill="none" stroke="#5b74ff" stroke-width="1" stroke-dasharray="2 9" opacity=".8"/>
+      <animateTransform attributeName="transform" type="rotate" from="0 0 0" to="-360 0 0" dur="45s" repeatCount="indefinite"/></g>
+    <line class="glow-b" x1="0" y1="-222" x2="0" y2="222" stroke="#5b74ff" stroke-width="1.6" stroke-dasharray="10 8"/>
+    <g class="glow-l"><g><polygon points="92,18 146,-6 112,-50" fill="#d7ff3a" fill-opacity=".16" stroke="#d7ff3a" stroke-width="2" stroke-linejoin="round"/>
+      <circle cx="92" cy="18" r="3.5" fill="#d7ff3a"/><circle cx="146" cy="-6" r="3.5" fill="#d7ff3a"/><circle cx="112" cy="-50" r="3.5" fill="#d7ff3a"/>
+      <animateTransform attributeName="transform" type="rotate" from="0 0 0" to="-360 0 0" dur="20s" repeatCount="indefinite"/></g></g>
+    <g class="glow-b" transform="scale(-1,1)"><g><polygon points="92,18 146,-6 112,-50" fill="#5b74ff" fill-opacity=".2" stroke="#5b74ff" stroke-width="2" stroke-linejoin="round"/>
+      <circle cx="92" cy="18" r="3.5" fill="#5b74ff"/><circle cx="146" cy="-6" r="3.5" fill="#5b74ff"/><circle cx="112" cy="-50" r="3.5" fill="#5b74ff"/>
+      <animateTransform attributeName="transform" type="rotate" from="0 0 0" to="-360 0 0" dur="20s" repeatCount="indefinite"/></g></g>
+    <circle r="14" fill="none" stroke="#d7ff3a" stroke-width="1"><animate attributeName="r" values="10;30;10" dur="3.2s" repeatCount="indefinite"/><animate attributeName="opacity" values=".9;0;.9" dur="3.2s" repeatCount="indefinite"/></circle>
+    <circle r="7" fill="#d7ff3a" class="glow-l"/>
+    <text x="10" y="-210" fill="#5b74ff" font-family="JetBrains Mono, monospace" font-size="11" letter-spacing="2">SPIEGELACHSE</text>
+    <text x="14" y="28" fill="#d7ff3a" font-family="JetBrains Mono, monospace" font-size="11" letter-spacing="2">FIXPUNKT</text>
   </svg>
   <div class="kicker rise">Präsentationsleistung · Mathematik</div>
   <h1 class="rise" style="margin-top:4vh">Spieglein, Spieglein<br>an der <em>Wand.</em></h1>
@@ -190,8 +234,20 @@
   <div class="kicker rise">00 — Thema</div>
   <h2 class="rise">Zwei Bilder, <em>eine Frage.</em></h2>
   <div class="quotes rise">
-    <div class="quote q1">„Spieglein, Spieglein<br>an der Wand“<small>→ Achsenspiegelung</small></div>
-    <div class="quote q2">„Nur weil die Mitte unbewegt bleibt,<br>kann das Rad sich drehen“<small>→ Drehung um den Ursprung</small></div>
+    <div class="quote q1"><svg viewBox="-80 -45 160 90" aria-hidden="true">
+      <line x1="0" y1="-45" x2="0" y2="45" stroke="#5b74ff" stroke-width="1.5" stroke-dasharray="6 5" class="glow-b"/>
+      <g><polygon points="-14,20 -62,8 -30,-32" fill="#d7ff3a" fill-opacity=".15" stroke="#d7ff3a" stroke-width="2" stroke-linejoin="round"/>
+        <animateTransform attributeName="transform" type="translate" values="0 0; -6 0; 0 0" dur="4s" repeatCount="indefinite"/></g>
+      <g class="glow-b"><polygon points="14,20 62,8 30,-32" fill="#5b74ff" fill-opacity=".2" stroke="#5b74ff" stroke-width="2" stroke-linejoin="round"/>
+        <animateTransform attributeName="transform" type="translate" values="0 0; 6 0; 0 0" dur="4s" repeatCount="indefinite"/></g>
+    </svg>„Spieglein, Spieglein<br>an der Wand“<small>→ Achsenspiegelung</small></div>
+    <div class="quote q2"><svg viewBox="-50 -50 100 100" aria-hidden="true">
+      <circle r="44" fill="none" stroke="#2a2a27"/>
+      <g class="glow-l"><circle r="36" fill="none" stroke="#d7ff3a" stroke-width="1.5"/><g stroke="#d7ff3a" stroke-width="1" opacity=".6"><line x1="-36" x2="36"/><line y1="-36" y2="36"/><line x1="-25" y1="-25" x2="25" y2="25"/><line x1="-25" y1="25" x2="25" y2="-25"/></g>
+        <circle cx="0" cy="-36" r="4" fill="#d7ff3a"/>
+        <animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="8s" repeatCount="indefinite"/></g>
+      <circle r="4" fill="#ffffff"/>
+    </svg>„Nur weil die Mitte unbewegt bleibt,<br>kann das Rad sich drehen“<small>→ Drehung um den Ursprung</small></div>
   </div>
   <div class="question rise">
     <div class="kicker">Leitfrage</div>
@@ -332,13 +388,26 @@
 
 <!-- 9 Schluss -->
 <section class="slide" data-title="Fazit">
-  <div class="big3" aria-hidden="true">R³</div>
+  
   <div class="kicker rise">07 — Fazit</div>
   <h2 class="rise">Zwei Matrizen,<br><em>ein Prinzip.</em></h2>
   <div class="facts rise">
-    <div class="fact"><div class="n">+1</div><p>Drehung: det = 1, Orientierung bleibt.</p></div>
-    <div class="fact"><div class="n">−1</div><p>Spiegelung: det = −1, Orientierung kippt.</p></div>
-    <div class="fact"><div class="n">B·A</div><p>Verkettung ist das Matrixprodukt, von rechts gelesen.</p></div>
+    <div class="fact"><svg viewBox="-60 -40 120 80" aria-hidden="true">
+      <path d="M 30 -26 A 40 40 0 0 1 36 18" fill="none" stroke="#d7ff3a" stroke-width="1.2" stroke-dasharray="3 4" opacity=".6"/>
+      <g class="glow-l"><polygon points="8,6 40,0 18,-24" fill="#d7ff3a" fill-opacity=".16" stroke="#d7ff3a" stroke-width="2" stroke-linejoin="round"/>
+        <animateTransform attributeName="transform" type="rotate" from="0" to="-360" dur="7s" repeatCount="indefinite"/></g>
+      <circle r="4" fill="#d7ff3a"/></svg><div class="n">+1</div><p>Drehung: det = 1, Orientierung bleibt.</p></div>
+    <div class="fact"><svg viewBox="-60 -40 120 80" aria-hidden="true">
+      <line x1="0" y1="-38" x2="0" y2="38" stroke="#5b74ff" stroke-dasharray="5 4" class="glow-b"/>
+      <g class="glow-b"><polygon points="8,20 44,10 20,-26" fill="#5b74ff" fill-opacity=".2" stroke="#5b74ff" stroke-width="2" stroke-linejoin="round"/>
+        <animateTransform attributeName="transform" type="scale" values="1 1;1 1;-1 1;-1 1;1 1" keyTimes="0;.35;.5;.85;1" dur="4s" repeatCount="indefinite"/></g></svg><div class="n" style="color:var(--blue)">−1</div><p>Spiegelung: det = −1, Orientierung kippt.</p></div>
+    <div class="fact"><svg viewBox="0 -30 220 60" aria-hidden="true">
+      <path id="pathBA" d="M 18 0 L 202 0" stroke="#4b4a45" stroke-dasharray="3 5"/>
+      <g font-family="JetBrains Mono, monospace" font-size="14" text-anchor="middle">
+        <circle cx="18" cy="0" r="14" fill="#151513" stroke="#8f8d86"/><text x="18" y="5" fill="#f2f0ea">x</text>
+        <circle cx="110" cy="0" r="16" fill="#151513" stroke="#d7ff3a"/><text x="110" y="5" fill="#d7ff3a">A</text>
+        <circle cx="202" cy="0" r="16" fill="#151513" stroke="#5b74ff"/><text x="202" y="5" fill="#5b74ff">B</text></g>
+      <circle r="5" fill="#ffffff" class="glow-w"><animateMotion dur="2.6s" repeatCount="indefinite"><mpath href="#pathBA"/></animateMotion></circle></svg><div class="n" style="color:var(--ink)">B·A</div><p>Verkettung ist das Matrixprodukt, von rechts gelesen.</p></div>
   </div>
   <div class="card rise" style="margin-top:5vh; max-width:620px; position:relative; z-index:2">
     <div class="cap">Ausblick</div>
@@ -360,6 +429,7 @@
 <div class="hud">
   <div class="title" id="hudTitle">Spieglein, Spieglein an der Wand</div>
   <div class="nav">
+    <div class="dots" id="dots"></div>
     <button id="prev" aria-label="Vorherige Folie">←</button>
     <div class="count" id="count"></div>
     <button id="next" aria-label="Nächste Folie">→</button>
@@ -368,6 +438,31 @@
 </div>
 
 <script>
+/* ---------- Typo-Effekte ---------- */
+document.querySelectorAll('.slide h1, .slide h2').forEach(h => {
+  h.classList.remove('rise');
+  let i = 0;
+  const walk = node => {
+    [...node.childNodes].forEach(n => {
+      if (n.nodeType === 3) {
+        const frag = document.createDocumentFragment();
+        n.textContent.split(/(\s+)/).forEach(part => {
+          if (!part) return;
+          if (/^\s+$/.test(part)) { frag.appendChild(document.createTextNode(' ')); return; }
+          const w = document.createElement('span'); w.className = 'w';
+          const inner = document.createElement('span'); inner.textContent = part; inner.style.setProperty('--i', i++);
+          w.appendChild(inner); frag.appendChild(w);
+        });
+        n.replaceWith(frag);
+      } else if (n.nodeType === 1 && n.tagName !== 'BR') walk(n);
+    });
+  };
+  walk(h);
+});
+document.querySelectorAll('.slide').forEach(sl => { const k = sl.querySelector('.kicker'); const m = k && k.textContent.match(/^\s*(\d{2})/); if (m && m[1] !== '00') sl.dataset.num = m[1]; });
+document.querySelectorAll('.compare > div').forEach((d, i) => d.style.setProperty('--i', i));
+document.querySelectorAll('.stage').forEach(st => st.addEventListener('pointermove', e => { const r = st.getBoundingClientRect(); st.style.setProperty('--mx', (e.clientX - r.left) + 'px'); st.style.setProperty('--my', (e.clientY - r.top) + 'px'); }));
+{ const t = document.getElementById('ticks'); let h = ''; for (let k = 0; k < 120; k++) { const a = k * 3 * Math.PI / 180, L = k % 10 === 0 ? 14 : 6; h += `<line x1="${(205 * Math.cos(a)).toFixed(1)}" y1="${(205 * Math.sin(a)).toFixed(1)}" x2="${((205 - L) * Math.cos(a)).toFixed(1)}" y2="${((205 - L) * Math.sin(a)).toFixed(1)}" stroke-width="${k % 10 === 0 ? 1.4 : .7}"/>`; } t.innerHTML = h; }
 /* ---------- Navigation ---------- */
 const slides = [...document.querySelectorAll('.slide')];
 let cur = 0;
@@ -380,11 +475,13 @@ function go(n) {
   document.getElementById('count').innerHTML = '<b>' + String(cur + 1).padStart(2, '0') + '</b> / ' + String(slides.length).padStart(2, '0');
   document.getElementById('hudTitle').textContent = 'Spieglein, Spieglein · ' + slides[cur].dataset.title;
   history.replaceState(null, '', '#' + (cur + 1));
+  document.querySelectorAll('#dots button').forEach((b, k) => b.classList.toggle('on', k === cur));
   const a1 = document.querySelector('.aura .a1'), a2 = document.querySelector('.aura .a2');
   a1.style.transform = `translate(${(cur % 4) * 9}vw, ${(cur % 3) * 8}vh)`;
   a2.style.transform = `translate(${-(cur % 3) * 10}vw, ${-(cur % 4) * 7}vh)`;
   const h = onEnter[slides[cur].dataset.title]; if (h && prev !== cur) setTimeout(h, 350);
 }
+{ const d = document.getElementById('dots'); slides.forEach((sl, k) => { const b = document.createElement('button'); b.setAttribute('aria-label', 'Folie ' + (k + 1) + ': ' + sl.dataset.title); b.onclick = () => go(k); d.appendChild(b); }); }
 document.getElementById('prev').onclick = () => go(cur - 1);
 document.getElementById('next').onclick = () => go(cur + 1);
 document.getElementById('fs').onclick = () => { try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); } catch (e) {} };
